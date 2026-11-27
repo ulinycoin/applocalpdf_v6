@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFRawStream, PDFRef, StandardFonts, decodePDFRawStream } from 'pdf-lib';
 import { auditPrivacy } from './audit';
 import { sanitizePrivacyBytes } from './sanitize';
 
@@ -23,6 +23,46 @@ test('sanitize removes the finding from the text and strips the hidden structure
 
   assert.deepEqual(after.findings, []);
   assert.equal(after.structure.metadata.Author, undefined);
+  // A default pdf-lib load writes Producer/Creator/CreationDate back; the certificate check treats
+  // any Info key as a leak, so the cleaning path must not reintroduce them.
+  assert.deepEqual(after.structure.metadata, {});
   assert.equal(after.structure.formFields, 0);
   assert.equal(after.structure.annotations, 0);
+});
+
+test('the cover is painted after a flattened form, so a widget background cannot hide it', async () => {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const first = doc.addPage([595, 842]);
+  first.drawText('Contact: anna.k@example.com', { x: 60, y: 760, size: 12, font });
+  const second = doc.addPage([595, 842]);
+  second.drawText('Call +371 2912 3456', { x: 60, y: 760, size: 12, font });
+  const field = doc.getForm().createTextField('notes');
+  field.setText('Invoice 2024-1127');
+  field.addToPage(second, { x: 40, y: 750, width: 320, height: 24, font });
+  const bytes = await doc.save();
+
+  const before = await auditPrivacy(new Blob([bytes.slice().buffer as ArrayBuffer]), 'form.pdf');
+  const result = await sanitizePrivacyBytes(bytes, before.findings.flatMap((finding) => finding.rects));
+
+  const out = await PDFDocument.load(result.bytes);
+  const page = out.getPages()[1]!;
+  const contents = page.node.Contents();
+  const refs = contents instanceof PDFArray
+    ? contents.asArray().filter((ref): ref is PDFRef => ref instanceof PDFRef)
+    : contents instanceof PDFRef
+      ? [contents]
+      : [];
+  let stream = '';
+  for (const ref of refs) {
+    const raw = out.context.lookup(ref);
+    if (raw instanceof PDFRawStream) {
+      stream += new TextDecoder('latin1').decode(decodePDFRawStream(raw).decode());
+    }
+  }
+
+  const widgetAt = stream.search(/\/FlatWidget-\d+ Do/);
+  const coverAt = stream.lastIndexOf('0 0 0 rg');
+  assert.ok(widgetAt >= 0, 'the flattened widget should be in the page stream');
+  assert.ok(coverAt > widgetAt, 'the black cover must be drawn after the widget appearance');
 });

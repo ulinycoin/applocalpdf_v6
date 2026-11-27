@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-28',
+    title: 'Cleaning a file with form fields fixes the cover',
+    summary:
+      'A cleaned copy now paints its black covers last and clears every match in its own pass, so one leftover match no longer hides behind a white field appearance.',
+    items: [
+      'Filled form fields are flattened into the page, which appends their appearance at the end of the page content. On pages with a field under a match the white field background could cover the black rectangle — covers are now painted after the structure is stripped.',
+      'A file with several matches is cleaned one match at a time. Batched changes to the same content stream could leave one match in the file while its cover was already drawn.',
+      'The certificate is still withheld until the re-check finds nothing — a file that keeps a match is never reported as clean.',
+    ],
+    links: [{ label: 'Redact PDF', href: '/features/redact-pdf' }],
+  },
+  {
+    date: '2026-11-28',
     title: 'The privacy check can hand you a certificate',
     summary:
       'When every check on the cleaned file passes, Pro saves a JSON certificate with the before and after hashes and the result of each check.',

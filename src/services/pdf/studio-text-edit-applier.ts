@@ -784,6 +784,11 @@ export async function applyStudioTextEditsToPdfBytes(params: {
   pageIndex: number;
   elements: WorkerStudioEditElement[];
   signal?: AbortSignal;
+  /**
+   * Privacy cleaning clears the Info dictionary, and pdf-lib writes Producer/Creator/CreationDate
+   * back on every default load. Exports keep that metadata; the cleaning path loads without it.
+   */
+  preserveMetadata?: boolean;
 }): Promise<{
   outputBytes: Uint8Array;
   overflowDetected: boolean;
@@ -792,7 +797,9 @@ export async function applyStudioTextEditsToPdfBytes(params: {
   fontPaths: StudioFontPathCounts;
   formFieldErrors?: string[];
 }> {
-  const pdf = await PDFDocument.load(params.sourceBytes);
+  const pdf = await PDFDocument.load(params.sourceBytes, {
+    updateMetadata: params.preserveMetadata !== false,
+  });
   if (params.pageIndex < 0 || params.pageIndex >= pdf.getPageCount()) {
     throw new Error(`Page index out of range: ${params.pageIndex}`);
   }

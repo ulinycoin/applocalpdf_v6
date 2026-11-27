@@ -111,25 +111,32 @@ export async function sanitizePrivacyBytes(
     byPage.set(pageIndex, list);
   }
 
-  let bytes = sourceBytes;
+  // Structure goes first. Flattening a form appends the widget appearance streams to the page content,
+  // and a white widget background painted after the cover would hide it — the page then looks like the
+  // text was simply deleted. The covers have to be the last thing drawn on every page.
+  const pdf = await PDFDocument.load(sourceBytes, { updateMetadata: false });
+  const structure = stripStructure(pdf);
+  let bytes = await pdf.save();
   let removedRects = 0;
   const touchedPages = [...byPage.keys()].sort((left, right) => left - right);
   for (const pageIndex of touchedPages) {
     const elements = (byPage.get(pageIndex) ?? []).map((rect, index) => rectElement(rect, pageIndex, index));
-    const applied = await applyStudioTextEditsToPdfBytes({
-      sourceBytes: bytes,
-      pageIndex,
-      elements,
-    });
-    bytes = applied.outputBytes;
-    removedRects += elements.length;
+    // One rect per pass: the stream bookkeeping inside the applier loses the offset of a run once an
+    // earlier rect in the same call has already rewritten the content stream, so the second cover was
+    // painted while its text stayed in the file. A fresh load per rect costs a few milliseconds.
+    for (const element of elements) {
+      const applied = await applyStudioTextEditsToPdfBytes({
+        sourceBytes: bytes,
+        pageIndex,
+        elements: [element],
+        preserveMetadata: false,
+      });
+      bytes = applied.outputBytes;
+      removedRects += 1;
+    }
   }
 
-  const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
-  const structure = stripStructure(pdf);
-  const output = await pdf.save();
-
-  return { bytes: output, removedRects, touchedPages, structure };
+  return { bytes, removedRects, touchedPages, structure };
 }
 
 /**
