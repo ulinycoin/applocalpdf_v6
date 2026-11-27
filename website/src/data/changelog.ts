@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-27',
+    title: 'Whiteout removes text even when a line is one text run',
+    summary:
+      'A redaction box now finds the text it covers in PDFs that draw a whole line as a single run.',
+    items: [
+      'The matcher compared only where a run starts, so a run beginning left of the box was left in the file while the black rectangle was painted over it.',
+      'Runs are now matched by their horizontal extent, so the text under the box is removed from the stream — and stays gone when someone extracts text.',
+      'A run that covers more than the box is removed as a whole, which is the safe direction for redaction.',
+    ],
+    links: [{ label: 'Redact PDF', href: '/features/redact-pdf' }],
+  },
+  {
+    date: '2026-11-27',
     title: 'Redaction checks are described exactly as they run',
     summary:
       'The redaction page no longer claims a metadata check that has not been implemented yet.',

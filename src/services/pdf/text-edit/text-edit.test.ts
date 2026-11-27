@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildOriginalRect, resolveTargetRect, textElementMovedFromOriginal } from './original-rect';
-import { collectOperatorsForRedaction, collectOperatorsInRect, removeOperatorsFromContent } from './stream-redaction';
+import {
+  collectOperatorsForRedaction,
+  collectOperatorsInRect,
+  estimateOperatorWidthPt,
+  removeOperatorsFromContent,
+} from './stream-redaction';
 import { parsePdfTextOperators } from '../pdf-content-stream-parser';
 import { filterTextLayerSpansByEditedElements, dedupeStackedTextLayerSpans } from './span-filter';
 import { resolveTypographyFromElement, resolveFontSizeFromElement } from './font-resolve';
@@ -197,4 +202,46 @@ test('resolveFontSizeFromElement prefers user font size when changed in settings
     opacity: 1,
     sourceFontSizeRatio: 0.018,
   }, 842) - 15.156) < 0.01);
+});
+
+test('estimateOperatorWidthPt counts full-width scripts as one em and Latin as half', () => {
+  const [latin] = parsePdfTextOperators('BT 72 700 Td /F1 10 Tf (AB) Tj ET');
+  const [cjk] = parsePdfTextOperators('BT 72 700 Td /F1 10 Tf (日本語) Tj ET');
+  assert.ok(latin);
+  assert.ok(cjk);
+
+  assert.equal(estimateOperatorWidthPt(latin), 10);
+  assert.equal(estimateOperatorWidthPt(cjk), 30);
+  assert.equal(estimateOperatorWidthPt({ ...latin, fontSize: undefined }), 0);
+});
+
+test('a whole line drawn as one Tj is found when the rect starts inside it', () => {
+  const content = 'BT 72 700 Td /F1 24 Tf (mail: a.b@example.com) Tj ET';
+  const operators = parsePdfTextOperators(content);
+  const decodedByStream = [{ index: 0, content, operators }];
+
+  const matches = collectOperatorsInRect({
+    decodedByStream,
+    pageWidth: 612,
+    pageHeight: 792,
+    rect: { x: 0.3, y: 0.11, w: 0.15, h: 0.03 },
+  });
+
+  assert.equal(matches.length, 1);
+  assert.doesNotMatch(removeOperatorsFromContent(content, [matches[0]!.operator]), /example\.com/u);
+});
+
+test('a line that ends left of the rect is not pulled in by its extent', () => {
+  const content = 'BT 72 700 Td /F1 24 Tf (Short line) Tj ET';
+  const operators = parsePdfTextOperators(content);
+  const decodedByStream = [{ index: 0, content, operators }];
+
+  const matches = collectOperatorsInRect({
+    decodedByStream,
+    pageWidth: 612,
+    pageHeight: 792,
+    rect: { x: 0.6, y: 0.11, w: 0.1, h: 0.03 },
+  });
+
+  assert.equal(matches.length, 0);
 });

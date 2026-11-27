@@ -9144,3 +9144,102 @@ textarea:focus-visible {
   color: var(--text-muted);
   text-align: center;
 }
+
+/* Privacy Check plugin panel */
+.privacy-check-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.privacy-check-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.privacy-check-head h3 {
+  margin: 0 0 4px;
+}
+
+.privacy-check-sub {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.privacy-check-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.privacy-check-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.privacy-check-error {
+  margin: 0;
+  color: var(--danger, #b42318);
+  font-size: 0.86rem;
+}
+
+.privacy-check-section {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 14px 16px;
+}
+
+.privacy-check-section h4 {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+}
+
+.privacy-check-findings,
+.privacy-check-facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+
+.privacy-check-findings li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.privacy-check-kind {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.privacy-check-kind.is-card,
+.privacy-check-kind.is-iban {
+  color: #b42318;
+  border-color: rgb(180 35 24 / 35%);
+}
+
+.privacy-check-value {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+
+.privacy-check-page {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.78rem;
+}

@@ -25,6 +25,28 @@ export function removeOperatorsFromContent(content: string, operators: PdfParsed
   return next;
 }
 
+/** Full-width scripts advance roughly one em; Latin and Cyrillic about half an em. */
+const FULL_WIDTH_CHAR = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60\uffe0-\uffe6]/u;
+
+/**
+ * Horizontal advance of one text operator, estimated from its decoded text and font size. The
+ * outline widths live in the embedded font and are not parsed here, so the estimate is coarse on
+ * purpose: it only decides whether the operator overlaps a redaction rect.
+ */
+export function estimateOperatorWidthPt(operator: PdfParsedTextOperator): number {
+  const fontSize = operator.fontSize;
+  if (!Number.isFinite(fontSize) || !fontSize || fontSize <= 0) {
+    return 0;
+  }
+  let em = 0;
+  for (const segment of operator.textSegments) {
+    for (const char of segment) {
+      em += FULL_WIDTH_CHAR.test(char) ? 1 : 0.5;
+    }
+  }
+  return em * fontSize;
+}
+
 export function operatorIntersectsRect(params: {
   operator: PdfParsedTextOperator;
   pageWidth: number;
@@ -45,8 +67,11 @@ export function operatorIntersectsRect(params: {
   const pdfBottom = pageHeight - (rect.y + rect.h) * pageHeight - padY;
   const opX = operator.textMatrixX as number;
   const opY = operator.textMatrixY as number;
+  // A whole line is often one Tj: compare the operator's extent, not just where it starts, or the
+  // rect paints over text that stays in the stream.
+  const opRight = opX + estimateOperatorWidthPt(operator);
 
-  return opX >= left && opX <= right && opY >= pdfBottom && opY <= pdfTop;
+  return opRight >= left && opX <= right && opY >= pdfBottom && opY <= pdfTop;
 }
 
 export function collectOperatorsInRect(params: {
@@ -102,7 +127,7 @@ export function collectOperatorsForRedaction(params: {
       }
       const opX = operator.textMatrixX as number;
       const opY = operator.textMatrixY as number;
-      if (opX < left || opX > right) {
+      if (opX > right || opX + estimateOperatorWidthPt(operator) < left) {
         continue;
       }
       if (Math.abs(opY - anchorY) > lineThreshold) {
