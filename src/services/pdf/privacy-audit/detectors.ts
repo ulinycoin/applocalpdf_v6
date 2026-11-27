@@ -23,8 +23,10 @@ export interface PrivacyMatch {
 const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 const IBAN_CANDIDATE = /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){1,7}(?:[ ]?[A-Z0-9]{1,4})?\b/gi;
 const CARD_CANDIDATE = /(?<![\d+])(?:\d[ -]?){12,18}\d(?!\d)/g;
-const PHONE_CANDIDATE = /(?<![\w+])(?:\+\d{1,3}[ -]?)?(?:\(\d{1,4}\)[ -]?)?\d(?:[ -]?\d){6,13}(?![\d])/g;
+const PHONE_CANDIDATE = /(?<![\w+])(?:\+\d{1,3}[ -]?)?(?:\(\d{1,4}\)[ -]?)?\d(?:[ -]?\d){5,13}(?![\d])/g;
 const DATE_LIKE = /^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}$/;
+/** `2024-1127` is a date prefix, not the document number that follows it. */
+const DATE_PREFIX = /^(?:19|20)\d{2}[-/.]\d{1,4}$/;
 
 const DOC_KEYWORD =
   /(passport|personal\s+(?:code|id)|personas\s+kods|social\s+security|ssn|document\s+(?:no|number|id)|id\s+(?:no|number)|pers\.?\s*code|личный\s+код|паспорт)/gi;
@@ -104,6 +106,9 @@ function findDocumentIds(text: string): PrivacyMatch[] {
       if (!/\d/.test(value)) {
         continue;
       }
+      if (DATE_LIKE.test(value) || DATE_PREFIX.test(value)) {
+        continue;
+      }
       const start = windowStart + token.index;
       matches.push({ kind: 'document-id', value, start, end: start + token[0].length });
       break;
@@ -158,15 +163,20 @@ function looksLikePhone(value: string): boolean {
 }
 
 /** Drops matches that overlap an already accepted one; narrower kinds win before wider ones. */
-function withoutOverlaps(matches: PrivacyMatch[]): PrivacyMatch[] {
+/** Drops matches that overlap a higher-priority one: the card number outranks the phone match on
+ * its leading zeros, an IBAN outranks a phone read out of its digit groups. */
+export function withoutOverlaps(matches: PrivacyMatch[]): PrivacyMatch[] {
+  // Priority first: a phone that starts one character earlier must not evict the card number it
+  // overlaps ("00 4111 1111 1111 1111" — the leading zeros are not part of the card).
   const sorted = [...matches].sort((left, right) => {
-    if (left.start !== right.start) {
-      return left.start - right.start;
-    }
     if (PRIORITY[left.kind] !== PRIORITY[right.kind]) {
       return PRIORITY[left.kind] - PRIORITY[right.kind];
     }
-    return right.end - right.start - (left.end - left.start);
+    const lengthDelta = right.end - right.start - (left.end - left.start);
+    if (lengthDelta !== 0) {
+      return lengthDelta;
+    }
+    return left.start - right.start;
   });
   const kept: PrivacyMatch[] = [];
   for (const match of sorted) {

@@ -129,12 +129,34 @@ addresses (too many false positives), ML anything.
    `checkMetadataXmp` is a stub. The copy now names only the checks that run (strings, annotations, raw
    bytes); metadata returns to the list in Stage 4 together with real stripping. Changelog entry added.
 
+### Corrections from the fourth review
+
+1. **Overlap precedence (fixed).** `withoutOverlaps` sorted by `start` before `PRIORITY`, so a phone
+   match starting on a card's leading zeros (`00 4111 1111 1111 1111`) could evict the card. Order is
+   now priority, then length, then start; the kept list is sorted back by start. Test added.
+2. **Date prefix before a document number (fixed).** `2024-1127` after `Passport` was taken as the
+   document number. `DATE_PREFIX = /^(?:19|20)\d{2}[-/.]\d{1,4}$/` is skipped; the next token wins.
+3. **Short subscriber numbers (fixed).** `PHONE_CANDIDATE` demanded seven digits after the area code,
+   so `+49 (30) 123456` was missed. Tail relaxed to `{5,13}`; the nine-digit floor in `looksLikePhone`
+   still rejects order references.
+4. **Stage 2 blocker — operator matching is start-only (confirmed in code, not yet fixed).**
+   `operatorIntersectsRect` (`src/services/pdf/text-edit/stream-redaction.ts:46-49`) and
+   `collectOperatorsForRedaction` (`:105`) test `opX >= left && opX <= right`, i.e. the operator's
+   start point only. When a line is a single `Tj`/`TJ` starting left of the rect, both collectors
+   return zero operators: the white rectangle is painted over text that stays in the stream and is
+   still extractable. This affects today's whiteout as well, not only the new audit. Stage 2 starts
+   with it: match the operator's horizontal extent (`[opX, opX + width]`, width estimated from the
+   decoded segments and font size — half an em for Latin, one em for CJK) against `[left, right]`,
+   accepting removal of the whole run as contracted, and prove it with a fixture whose line is one
+   `Tj` through `text_extract`. If a leftover still survives, the sanitizer widens that finding to the
+   line band and the report says the whole line was removed.
+
 ## 4. Stages
 
 | Stage | Work | Days |
 |---|---|---|
 | 0 | This contract: detectors, actions, anchors, money, limits | 0.5 (done) |
-| 1 | Detectors + span→rect mapping + IBAN mod-97 / Luhn + tests | 1.5 |
+| 1 | Detectors + span→rect mapping + IBAN mod-97 / Luhn + tests (done) | 1.5 |
 | 2 | Sanitize apply (cover rects) + structure strip + forced rebuild at export; forms are flattened on the source document before `copyPages` | 1.5 |
 | 3 | UI panel: grouped checkboxes, green statuses, "Clean & download", Pro-locked certificate row | 0.5 |
 | 4 | Real metadata check in verify-service + audit report + certificate in Pro | 0.5 |

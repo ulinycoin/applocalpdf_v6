@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { PdfTextLayerSpan } from '../pdf-text-layer-extractor';
-import { detectPrivacyMatches, isValidCardNumber, isValidIban } from './detectors';
+import { detectPrivacyMatches, isValidCardNumber, isValidIban, withoutOverlaps } from './detectors';
 import { buildSpanTextIndex, rectsForMatches } from './span-rects';
 
 test('isValidIban accepts real checksums and rejects a changed last digit', () => {
@@ -118,4 +118,34 @@ test('spans far apart on one line are separated by a space, not glued together',
 test('rectsForMatches returns nothing when the text has no findings', () => {
   const index = buildSpanTextIndex([span('plain invoice text', 0, 0, 1)]);
   assert.deepEqual(rectsForMatches(index, detectPrivacyMatches(index.text), 0), []);
+});
+
+test('a phone that starts inside a card number never evicts the card', () => {
+  const matches = withoutOverlaps([
+    { kind: 'phone', value: '00 4111 1111 1111 1111', start: 0, end: 22 },
+    { kind: 'card', value: '4111 1111 1111 1111', start: 3, end: 22 },
+  ]);
+
+  assert.deepEqual(
+    matches.map((match) => match.kind),
+    ['card'],
+  );
+});
+
+test('a date prefix after the keyword is not reported as the document number', () => {
+  const matches = detectPrivacyMatches('Passport 2024-1127 AB1234567');
+
+  assert.deepEqual(
+    matches.map((match) => [match.kind, match.value]),
+    [['document-id', 'AB1234567']],
+  );
+});
+
+test('a phone with a parenthesised area code keeps a short subscriber number', () => {
+  const matches = detectPrivacyMatches('Call +49 (30) 123456 now');
+
+  assert.deepEqual(
+    matches.map((match) => [match.kind, match.value]),
+    [['phone', '+49 (30) 123456']],
+  );
 });
