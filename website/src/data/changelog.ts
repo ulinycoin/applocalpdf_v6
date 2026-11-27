@@ -14,6 +14,20 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-11-28',
+    title: 'A privacy check before you send a file on',
+    summary:
+      'Studio inspects the document on screen for contact details, payment numbers and hidden structure, and cleans a copy — all in the browser.',
+    items: [
+      'New Privacy Check in the tool rail: emails, phone numbers, IBANs, card numbers, ID and passport numbers, and CONFIDENTIAL / NDA markings.',
+      'Hidden structure is listed too: author and title metadata, XMP packet, JavaScript, embedded files, annotations and filled form fields.',
+      'The text check runs on the document as uploaded, so flattening cannot hide the metadata it is looking for.',
+      'Cleaning removes the text under the match, strips that structure and then re-checks the result before the copy lands on the canvas.',
+      'Scanned pages without a text layer are counted and named — they are not searched for words.',
+    ],
+    links: [{ label: 'Redact PDF', href: '/features/redact-pdf' }],
+  },
+  {
     date: '2026-11-27',
     title: 'Whiteout removes text even when a line is one text run',
     summary:

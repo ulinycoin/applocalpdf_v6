@@ -50,6 +50,11 @@ const PdfInfoStudioPanelLazy = lazy(async () => {
     return { default: m.PdfInfoStudioPanel };
 });
 
+const StudioPrivacyAuditPanelLazy = lazy(async () => {
+    const m = await import('./convert/StudioPrivacyAuditPanel');
+    return { default: m.StudioPrivacyAuditPanel };
+});
+
 export interface StudioShellProps {
     onFilesDropped?: (files: File[]) => void;
 }
@@ -498,7 +503,7 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
     }, []);
 
     // Active tool overlay — 'edit' or convert tool id
-    type OverlayMode = 'edit' | StudioConvertToolId;
+    type OverlayMode = 'edit' | StudioConvertToolId | 'privacy-audit';
     const [overlayMode, setOverlayMode] = useState<OverlayMode | null>(null);
     const [paywallReason, setPaywallReason] = useState<string | null>(null);
     const [uploadAttention, setUploadAttention] = useState(false);
@@ -670,7 +675,7 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
         setOverlayMode('edit');
     }, [resolveEditTarget, startEditSession, setSelection, setInteractionMode]);
 
-    const startConvertFromCanvas = useCallback((tool: StudioConvertToolId) => {
+    const startConvertFromCanvas = useCallback((tool: StudioConvertToolId | 'privacy-audit') => {
         if (!hasFiles) return;
         setInteractionMode('convert');
         setOverlayMode(tool);
@@ -683,7 +688,7 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
         if (editToolIds.includes(tool)) {
             startEditFromCanvas(tool as StudioEditToolId);
         } else {
-            startConvertFromCanvas(tool as StudioConvertToolId);
+            startConvertFromCanvas(tool as StudioConvertToolId | 'privacy-audit');
         }
     }, [startEditFromCanvas, startConvertFromCanvas, runtime.billing, runtime.telemetry]);
 
@@ -877,6 +882,25 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
         await pdf.destroy();
         return { name: entry.getName(), pages };
     }, [runtime.vfs]);
+
+    /**
+     * The cleaned copy lands on the canvas as its own document: the user exports it through the usual
+     * path, so the download quota and the paywall stay in one place instead of being re-implemented here.
+     */
+    const handlePrivacyCleanResult = useCallback(async (fileId: string, name: string) => {
+        const built = await buildPagesFromFileId(fileId);
+        const maxY = documents.reduce((acc, doc) => Math.max(acc, doc.y + 120), 80);
+        const cleanedName = name.replace(/\.pdf$/i, '') || 'document';
+        addDocument({
+            id: crypto.randomUUID(),
+            name: `${cleanedName} (cleaned)`,
+            x: 100,
+            y: hasFiles ? maxY + 40 : 100,
+            pages: built.pages,
+            includeInExport: true,
+            isModified: false,
+        });
+    }, [addDocument, buildPagesFromFileId, documents, hasFiles]);
 
     const buildEncryptedFallbackFromSource = useCallback(async (
         fileId: string,
@@ -1915,7 +1939,9 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
                                 ? <AutoTocStudioPanelLazy onClose={handleOverlayClose} inputFileId={activeDocument?.pages[0]?.fileId ?? ''} fileName={activeDocument?.name ?? 'document.pdf'} runtime={runtime} />
                                 : overlayMode === 'pdf-info'
                                     ? <PdfInfoStudioPanelLazy onClose={handleOverlayClose} inputFileId={activeDocument?.pages[0]?.fileId ?? ''} fileName={activeDocument?.name ?? 'document.pdf'} runtime={runtime} />
-                                : <StudioConvertWorkspace onClose={handleOverlayClose} initialTool={overlayMode} />
+                                    : overlayMode === 'privacy-audit'
+                                        ? <StudioPrivacyAuditPanelLazy onClose={handleOverlayClose} inputFileId={activeDocument?.pages[0]?.fileId ?? ''} fileName={activeDocument?.name ?? 'document.pdf'} runtime={runtime} onCleanResult={handlePrivacyCleanResult} />
+                                        : <StudioConvertWorkspace onClose={handleOverlayClose} initialTool={overlayMode} />
                         }
                     </Suspense>
                 </div>,

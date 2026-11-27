@@ -63,6 +63,7 @@ const CONVERT_TOOLS: RailToolItem[] = [
 
 const UTILITY_TOOLS: RailToolItem[] = [
     { tool: 'pdf-info', icon: 'file-input', label: 'PDF Info', description: 'Inspect pages, PDF version, encryption, fonts, and metadata locally' },
+    { tool: 'privacy-audit', icon: 'lock', label: 'Privacy Check', description: 'Find contact details, payment numbers and hidden metadata before you share a file' },
 ];
 
 function RailButton({
