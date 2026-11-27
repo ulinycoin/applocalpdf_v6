@@ -1,6 +1,52 @@
 # Active Tasks
 
-Last updated: 2026-11-27
+Last updated: 2026-11-28
+
+## Сессия 2026-11-28 (24) — P.1: этапы 2 и 3 (sanitize + панель Privacy Check)
+
+Этап 2 закрыт (`4348188`):
+- `src/services/pdf/text-edit/stream-redaction.ts` — блокер четвёртого ревью снят: `estimateOperatorWidthPt`
+  (полная ширина 1em для CJK/хангыля, 0.5em для остального) и пересечение по `[opX, opX + width]`
+  в `operatorIntersectsRect` и `collectOperatorsForRedaction`. Тест: строка одним `Tj`
+  `mail: a.b@example.com` при rect x 0.3 w 0.15 теряет `example.com`; текст левее rect не задевается.
+  Это чинит и текущий whiteout, а не только аудит.
+- `src/services/pdf/privacy-audit/audit.ts` — `auditPrivacy(blob, fileName)`: находки с прямоугольниками,
+  структура (Info, XMP, OpenAction/JavaScript/AA, вложения, `/Annots`, поля формы, шифрование), страницы
+  без текстового слоя считаются отдельно (`scannedPages`).
+- `src/services/pdf/privacy-audit/sanitize.ts` — `sanitizePrivacyBytes` рисует чёрные прямоугольники через
+  `applyStudioTextEditsToPdfBytes` (тот же движок, что whiteout), затем `stripStructure`: чистый Info,
+  без `Metadata`, `OpenAction`, `AA`, `Names.JavaScript`, `Names.EmbeddedFiles`, `/Annots`, формы
+  flatten + удаление `AcroForm`. `widenToLineBand` — последняя попытка на всю полосу строки.
+- Плагин `src/plugins/privacy-audit/` (definition + logic + ui): `options.sanitize: true` → чистка,
+  повторный аудит, при остатке — расширение и второй проход, при повторном остатке — ошибка
+  `The file still contains N match(es) after cleaning`; на выходе PDF + JSON-отчёт.
+- Тесты: `audit.test.ts` (3), `sanitize.test.ts` (1, круговой: находки исчезли, Author исчез,
+  `formFields 0`, `annotations 0`), `text-edit.test.ts` — 15.
+
+Этап 3 закрыт (`e84554a`):
+- Панель `src/v6/components/Studio/convert/StudioPrivacyAuditPanel.tsx`: аудит при открытии, находки
+  по типам с чекбоксами, блок «Hidden in the file», кнопка «Clean this file», после чистки — экран
+  «Cleaned and checked again» с числом удалений и тем, что второй аудит пуст.
+- Рейл: `Privacy Check` (иконка `lock`) в секции INSPECT рядом с PDF Info; `OverlayMode` +=
+  `'privacy-audit'`; результат добавляется в канвас новым документом «… (cleaned)» через
+  `buildPagesFromFileId` + `addDocument`, чтобы скачивание шло обычным экспортом и квоту не дублировать.
+- `resolveStudioInputFileId` вынесен в `src/v6/components/Studio/convert/studio-input-file.ts`,
+  `PdfInfoStudioPanel` переведён на него.
+- ВАЖНО (найдено e2e): панель сначала прогоняла документ через pipeline-reorder, а тот собирает новый
+  PDF и **теряет Info/XMP** — ровно то, что проверка ищет. Теперь документ из одного файла аудируется
+  как загружен: `resolveAuditTarget` берёт исходный `page.fileId`; плоский pipeline остаётся только для
+  мультидокументного канваса (там метаданные оригиналов не видны — это ограничение v1).
+- `e2e/studio-privacy-audit.spec.ts` — реальный Chrome: PDF с email, телефоном, IBAN, Author, Title →
+  панель показывает находки и автора → «Clean this file» → «Cleaned and checked again» → на канвасе
+  появляется `invoice (cleaned)`. 1 passed (1.8 мин).
+
+Проверено: `npm test` 617/617, `npm run build` exit 0 (52 с), `audit:workerization:strict`
+`main-thread-forbidden: 0`, e2e 1 passed. Пуш не делал — ждёт фаундера.
+
+Осталось: этап 4 — настоящий `checkMetadataXmp` в `verify-service.ts` вместо заглушки и сертификат
+P.1 в Pro (SHA-256 входа/выхода, разблокировка отчёта по плану через `runtime.billing.getContext()`);
+этап 5 — копирайт и обещания на сайте (метаданные вернуть в список проверок `redact-pdf.ts` только
+после этапа 4); этап 6 — телеметрия `STUDIO_PRIVACY_*` и воронка; этап 7 — роллаут.
 
 ## Сессия 2026-11-27 (23) — P.1 Pre-send Privacy Audit: план v2 и деньги
 
