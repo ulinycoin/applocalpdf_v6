@@ -1940,7 +1940,7 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
                                 : overlayMode === 'pdf-info'
                                     ? <PdfInfoStudioPanelLazy onClose={handleOverlayClose} inputFileId={activeDocument?.pages[0]?.fileId ?? ''} fileName={activeDocument?.name ?? 'document.pdf'} runtime={runtime} />
                                     : overlayMode === 'privacy-audit'
-                                        ? <StudioPrivacyAuditPanelLazy onClose={handleOverlayClose} inputFileId={activeDocument?.pages[0]?.fileId ?? ''} fileName={activeDocument?.name ?? 'document.pdf'} runtime={runtime} onCleanResult={handlePrivacyCleanResult} />
+                                        ? <StudioPrivacyAuditPanelLazy onClose={handleOverlayClose} inputFileId={activeDocument?.pages[0]?.fileId ?? ''} fileName={activeDocument?.name ?? 'document.pdf'} runtime={runtime} onCleanResult={handlePrivacyCleanResult} plan={billingContext.plan} />
                                         : <StudioConvertWorkspace onClose={handleOverlayClose} initialTool={overlayMode} />
                         }
                     </Suspense>

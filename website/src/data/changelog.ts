@@ -15,6 +15,20 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-28',
+    title: 'The privacy check can hand you a certificate',
+    summary:
+      'When every check on the cleaned file passes, Pro saves a JSON certificate with the before and after hashes and the result of each check.',
+    items: [
+      'The metadata check reads the file for real: Author, Title, Subject, the XMP packet, JavaScript actions and attachments have to be gone before a file counts as clean.',
+      'That check used to be a stub that always reported pass. It now parses the Info dictionary, so a leftover author name fails the redaction check instead of being reported as clean.',
+      'The privacy check offers "Download certificate (Pro)": localpdf-certificate.json names the file hashes, the removed findings (as SHA-256, never plain text), the checks and the counts.',
+      'The redaction certificate stays free — the Pro gate applies only to the privacy check certificate.',
+      'Certificate downloads report through the same download metric as every other file leaving the app.',
+    ],
+    links: [{ label: 'Redact PDF', href: '/features/redact-pdf' }],
+  },
+  {
+    date: '2026-11-28',
     title: 'A privacy check before you send a file on',
     summary:
       'Studio inspects the document on screen for contact details, payment numbers and hidden structure, and cleans a copy — all in the browser.',

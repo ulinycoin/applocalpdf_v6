@@ -458,6 +458,7 @@ export function StudioTopNav({ telemetryEnabled, onToggleTelemetry, telemetryOpe
     if (!redactVerify?.certificateJson || !downloadTargetDocument) {
       return;
     }
+
     const exitContext = {
       telemetry: runtime.telemetry,
       plan: billingContext.plan,

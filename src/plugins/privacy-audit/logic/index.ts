@@ -2,6 +2,8 @@ import type { ToolLogicFunction } from '../../../core/types/contracts';
 import { auditPrivacy } from '../../../services/pdf/privacy-audit/audit';
 import type { PrivacyFindingKind } from '../../../services/pdf/privacy-audit/detectors';
 import { sanitizePrivacyBytes, widenToLineBand } from '../../../services/pdf/privacy-audit/sanitize';
+import { buildCertificate, findRedactedStringsInRawBytes, sha256Hex, sha256String } from '../../../services/pdf/redact-verify';
+import type { RedactCheck } from '../../../services/pdf/redact-verify/redact-verify-types';
 
 function selectedKinds(raw: unknown): PrivacyFindingKind[] | undefined {
   if (!Array.isArray(raw) || raw.length === 0) {
@@ -49,6 +51,43 @@ export const run: ToolLogicFunction = async ({ inputIds, options, fs, emitProgre
     throw new Error(`The file still contains ${residual.findings.length} match(es) after cleaning`);
   }
 
+  // The certificate repeats what the second pass actually measured — no check is hardcoded to pass.
+  const removedValues = selected.map((finding) => finding.value).filter((value) => value.length >= 3);
+  const rawLeaks = findRedactedStringsInRawBytes(cleaned, removedValues);
+  const structure = residual.structure;
+  const metadataLeaks = Object.keys(structure.metadata).length > 0
+    || structure.xmp
+    || structure.javascript
+    || structure.embeddedFiles.length > 0;
+  const annotationLeaks = structure.annotations > 0 || structure.formFields > 0;
+  const checks: RedactCheck[] = [
+    {
+      id: 'text_extract',
+      result: residual.findings.length === 0 ? 'pass' : 'fail',
+      message: residual.findings.length === 0 ? undefined : `${residual.findings.length} match(es) still readable`,
+    },
+    { id: 'metadata_xmp', result: metadataLeaks ? 'fail' : 'pass' },
+    { id: 'annotations', result: annotationLeaks ? 'fail' : 'pass' },
+    {
+      id: 'raw_bytes',
+      result: removedValues.length === 0 ? 'skip' : rawLeaks.length > 0 ? 'fail' : 'pass',
+      message: rawLeaks.length > 0 ? `${rawLeaks.length} removed value(s) still in the raw bytes` : undefined,
+    },
+  ];
+  const certificate = checks.every((check) => check.result === 'pass')
+    ? buildCertificate({
+      inputSha256: await sha256Hex(bytes),
+      outputSha256: await sha256Hex(cleaned),
+      redactedStringHashes: await Promise.all(
+        removedValues.map(async (value) => `sha256:${await sha256String(value)}`),
+      ),
+      checks,
+      stats: { pages: report.pageCount, redactionCount: first.removedRects },
+      appVersion: 'privacy-audit',
+      tool: 'studio.privacy.sanitize',
+    })
+    : undefined;
+
   const sanitizedReport = {
     ...report,
     findings: selected,
@@ -59,6 +98,7 @@ export const run: ToolLogicFunction = async ({ inputIds, options, fs, emitProgre
       widenedLines: widened,
       residual: residual.findings.length,
     },
+    certificateJson: certificate ? JSON.stringify(certificate) : undefined,
   };
   const pdfEntry = await fs.write(new Blob([cleaned.slice().buffer as ArrayBuffer], { type: 'application/pdf' }));
   const reportEntry = await fs.write(new Blob([JSON.stringify(sanitizedReport)], { type: 'application/json' }));

@@ -186,18 +186,7 @@ async function checkTextExtract(
     const outputText = await extractAllTextFromOutputBytes(outputBytes);
     const outputLower = outputText.toLowerCase();
 
-    const found: string[] = [];
-    for (const redacted of redactedStrings) {
-      if (redacted.length < 3) continue; // Skip very short strings
-      const redactedLower = redacted.toLowerCase().trim();
-      if (redactedLower.length === 0) continue;
-
-      // Check if the redacted string appears in the output text layer
-      if (outputLower.includes(redactedLower)) {
-        found.push(redacted);
-      }
-    }
-
+    const found = findRedactedStringsInRawBytes(outputBytes, redactedStrings);
     if (found.length > 0) {
       return {
         id: 'text_extract',
@@ -289,24 +278,46 @@ async function extractAllTextFromOutputBytes(bytes: Uint8Array): Promise<string>
 /**
  * Check 2: metadata_xmp
  * Verify that Info dict and XMP metadata don't contain original sensitive content.
- * For redacted output, Info dict should be minimal/stripped.
+ * After sanitize, the Info dict should contain only the Producer key (set by pdf-lib on save)
+ * and no XMP stream should be present in the catalog or raw bytes.
  */
 async function checkMetadataXmp(
   outputBytes: Uint8Array,
 ): Promise<RedactCheck> {
   try {
-    const { PDFDocument } = await import('pdf-lib');
-    const doc = await PDFDocument.load(outputBytes);
+    const { PDFDocument, PDFDict, PDFName, PDFRef } = await import('pdf-lib');
+    const doc = await PDFDocument.load(outputBytes, { updateMetadata: false });
 
-    // Check Info dict — should exist but not contain original-sensitive fields
-    const infoRef = (doc as any).getInfoDict?.();
-    // pdf-lib doesn't expose Info dict directly in the high-level API.
-    // Instead, check the document catalog and XMP metadata.
-    // For v1: we verify the document can be loaded and has no issues.
+    // pdf-lib writes these four on every save, so they are not user data: a document that never had
+    // an author still gets /Producer, /Creator and both dates.
+    const pdfLibInfoKeys = new Set(['/Producer', '/Creator', '/CreationDate', '/ModDate']);
+    const infoRef = (doc.context.trailerInfo as Record<string, unknown>).Info;
+    if (infoRef instanceof PDFRef) {
+      const infoObj = doc.context.lookup(infoRef);
+      if (infoObj instanceof PDFDict) {
+        const problematic = infoObj.keys().filter((k) => !pdfLibInfoKeys.has(k.toString()));
+        if (problematic.length > 0) {
+          return {
+            id: 'metadata_xmp',
+            result: 'fail',
+            message: `Info dict contains original fields: ${problematic.map((k) => k.toString()).join(', ')}`,
+          };
+        }
+      }
+    }
 
-    // pdf-lib's save() strips Info by default when creating from scratch.
-    // When loading and re-saving, the original Info may persist.
-    // For now, we note the check passes if the document loads cleanly.
+    // Check for XMP /Metadata stream in the document catalog
+    const xmpEntry = doc.catalog.get(PDFName.of('Metadata'));
+    if (xmpEntry) {
+      return { id: 'metadata_xmp', result: 'fail', message: 'XMP /Metadata stream present in catalog' };
+    }
+
+    // Raw byte scan: catch embedded XMP packets that pdf-lib might not surface
+    const latin1 = new TextDecoder('latin1').decode(outputBytes);
+    if (latin1.includes('<?xpacket')) {
+      return { id: 'metadata_xmp', result: 'fail', message: 'XMP packet found in raw PDF bytes' };
+    }
+
     return { id: 'metadata_xmp', result: 'pass' };
   } catch (error) {
     return {
@@ -383,6 +394,44 @@ function pdfEscapeString(input: string): string {
  * Check 4: raw_bytes
  * Scan raw PDF bytes for any occurrence of redacted strings (UTF-8 + PDF-escaped variants).
  */
+/**
+ * Looks for the removed values in the raw file bytes: plain UTF-8/Latin-1 text, the PDF-escaped form
+ * and the UTF-16BE hex form pdf-lib writes. Shared with the privacy audit's certificate.
+ */
+export function findRedactedStringsInRawBytes(outputBytes: Uint8Array, redactedStrings: string[]): string[] {
+  const utf8Content = new TextDecoder('utf-8', { fatal: false }).decode(outputBytes);
+  const latin1Content = new TextDecoder('latin1').decode(outputBytes);
+  const found: string[] = [];
+
+  for (const redacted of redactedStrings) {
+    if (redacted.length < 3) continue;
+
+    if (utf8Content.includes(redacted) || latin1Content.includes(redacted)) {
+      found.push(redacted);
+      continue;
+    }
+
+    const pdfEscaped = pdfEscapeString(redacted);
+    if (utf8Content.includes(pdfEscaped) || latin1Content.includes(pdfEscaped)) {
+      found.push(redacted);
+      continue;
+    }
+
+    const hexBytes: string[] = [];
+    for (let i = 0; i < redacted.length; i += 1) {
+      hexBytes.push(redacted.charCodeAt(i).toString(16).toUpperCase().padStart(4, '0'));
+    }
+    if (hexBytes.length > 0) {
+      const hexString = `<FEFF${hexBytes.join('')}>`;
+      if (utf8Content.includes(hexString) || latin1Content.includes(hexString)) {
+        found.push(redacted);
+      }
+    }
+  }
+
+  return found;
+}
+
 async function checkRawBytes(
   outputBytes: Uint8Array,
   redactedStrings: string[],
@@ -393,43 +442,7 @@ async function checkRawBytes(
   }
 
   try {
-    // Decode output bytes as text for searching
-    const utf8Decoder = new TextDecoder('utf-8', { fatal: false });
-    const utf8Content = utf8Decoder.decode(outputBytes);
-    const latin1Content = new TextDecoder('latin1').decode(outputBytes);
-
-    const found: string[] = [];
-    for (const redacted of redactedStrings) {
-      if (redacted.length < 3) continue;
-
-      // Check UTF-8 direct presence
-      if (utf8Content.includes(redacted) || latin1Content.includes(redacted)) {
-        found.push(redacted);
-        continue;
-      }
-
-      // Check PDF-escaped variant
-      const pdfEscaped = pdfEscapeString(redacted);
-      if (utf8Content.includes(pdfEscaped) || latin1Content.includes(pdfEscaped)) {
-        found.push(redacted);
-        continue;
-      }
-
-      // Check hex variant: <FEFF...> BOM + UTF-16BE
-      // This catches PDF hex string encoding
-      const hexBytes: string[] = [];
-      for (let i = 0; i < redacted.length; i += 1) {
-        const code = redacted.charCodeAt(i);
-        hexBytes.push(code.toString(16).toUpperCase().padStart(4, '0'));
-      }
-      if (hexBytes.length > 0) {
-        const hexString = `<FEFF${hexBytes.join('')}>`;
-        if (utf8Content.includes(hexString) || latin1Content.includes(hexString)) {
-          found.push(redacted);
-          continue;
-        }
-      }
-    }
+    const found = findRedactedStringsInRawBytes(outputBytes, redactedStrings);
 
     if (found.length > 0) {
       return {
@@ -449,18 +462,14 @@ async function checkRawBytes(
   }
 }
 
-/**
- * Compute SHA-256 hex digest of a Uint8Array.
- * Uses Web Crypto API.
- */
-async function sha256Hex(data: Uint8Array): Promise<string> {
+export async function sha256Hex(data: Uint8Array): Promise<string> {
   const rawBuf = data.buffer.slice(0, data.byteLength) as ArrayBuffer;
   const hashBuffer = await crypto.subtle.digest('SHA-256', rawBuf);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function sha256String(input: string): Promise<string> {
+export async function sha256String(input: string): Promise<string> {
   const encoded = new TextEncoder().encode(input);
   const rawBuf = encoded.buffer.slice(0, encoded.byteLength) as ArrayBuffer;
   const hashBuffer = await crypto.subtle.digest('SHA-256', rawBuf);
@@ -478,6 +487,8 @@ export function buildCertificate(params: {
   checks: RedactCheck[];
   stats: { pages: number; redactionCount: number };
   appVersion: string;
+  /** Which surface produced the certificate; the format is shared by redaction and the privacy audit. */
+  tool?: string;
 }): RedactCertificate {
   const checksRecord = {} as Record<RedactCheckId, RedactCheckResult>;
   for (const check of params.checks) {
@@ -487,7 +498,7 @@ export function buildCertificate(params: {
   return {
     format: 'localpdf-certificate/v1',
     createdAt: new Date().toISOString(),
-    tool: 'studio.edit.redact',
+    tool: params.tool ?? 'studio.edit.redact',
     appVersion: params.appVersion,
     inputSha256: params.inputSha256,
     outputSha256: params.outputSha256,

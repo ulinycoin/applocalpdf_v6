@@ -46,6 +46,8 @@ test('privacy check finds personal data, cleans it, and re-checks the result', a
 
   await expect(page.getByText('Cleaned and checked again')).toBeVisible({ timeout: 90_000 });
   await expect(page.getByText('The second', { exact: false })).toBeVisible();
+  // The certificate is generated only when every check passed; on free it is offered behind Pro.
+  await expect(page.getByRole('button', { name: 'Download certificate (Pro)' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Studio', exact: true }).click();
   await expect(page.getByText('invoice (cleaned)', { exact: false })).toBeVisible({ timeout: 90_000 });

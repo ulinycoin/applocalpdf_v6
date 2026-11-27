@@ -10,6 +10,9 @@ import {
 } from '../../../../plugins/privacy-audit/ui/privacy-audit-client';
 import { resolveStudioInputFileId } from './studio-input-file';
 import { useStudioStore } from '../studio-store';
+import { downloadCertificateJson } from '../../../utils/redact-verify-ui';
+import { downloadErrorCode, recordDownloadOutcome } from '../../../../app/platform/download-exit';
+import { showStudioPaywall } from '../../../../app/react/studio-paywall';
 
 interface StudioPrivacyAuditPanelProps {
   onClose?: () => void;
@@ -17,6 +20,7 @@ interface StudioPrivacyAuditPanelProps {
   fileName: string;
   runtime: PlatformRuntime;
   onCleanResult: (fileId: string, name: string) => Promise<void>;
+  plan: 'basic' | 'pro';
 }
 
 const KIND_LABELS: Record<PrivacyFindingKind, string> = {
@@ -66,6 +70,7 @@ export function StudioPrivacyAuditPanel({
   fileName,
   runtime,
   onCleanResult,
+  plan,
 }: StudioPrivacyAuditPanelProps) {
   const [report, setReport] = useState<PrivacyAuditReport | null>(null);
   const [result, setResult] = useState<SanitizedPrivacyReport | null>(null);
@@ -373,6 +378,47 @@ export function StudioPrivacyAuditPanel({
                     check found nothing left.
                   </p>
                   <p>The cleaned copy is on the canvas — export it from there as usual.</p>
+                  {result.certificateJson && (
+                    <div className="privacy-check-actions" style={{ marginTop: 12 }}>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => {
+                          const certificateJson = result.certificateJson;
+                          if (!certificateJson) {
+                            return;
+                          }
+                          if (plan !== 'pro') {
+                            showStudioPaywall(
+                              runtime.telemetry,
+                              'Verification certificates are a Pro feature',
+                              undefined,
+                              { toolId: 'studio.privacy.sanitize', trigger: 'certificate_download' },
+                            );
+                            return;
+                          }
+                          const exitContext = {
+                            telemetry: runtime.telemetry,
+                            plan: runtime.billing.getContext().plan,
+                            surface: 'studio' as const,
+                            exit: 'convert_panel' as const,
+                            toolId: 'studio.privacy.sanitize',
+                          };
+                          try {
+                            downloadCertificateJson(certificateJson, fileName);
+                            recordDownloadOutcome(exitContext, 'success', 1, 1);
+                          } catch (error) {
+                            recordDownloadOutcome(exitContext, 'failure', 1, 0, downloadErrorCode(error));
+                          }
+                        }}
+                      >
+                        {plan === 'pro' ? 'Download certificate' : 'Download certificate (Pro)'}
+                      </button>
+                      <span className="privacy-check-hint">
+                        SHA-256 hashes and check results as JSON proof of cleaning.
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

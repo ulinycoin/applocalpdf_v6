@@ -11,6 +11,8 @@ export type SanitizedPrivacyReport = PrivacyAuditReport & {
     widenedLines: boolean;
     residual: number;
   };
+  /** JSON string of the localpdf-certificate/v1 object; present only when all checks passed. Pro-only download. */
+  certificateJson?: string;
 };
 
 export async function requestPrivacyAudit(

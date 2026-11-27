@@ -1,4 +1,12 @@
-export { verifyRedactedPdf, buildCertificate, shouldRunRedactVerify, isWhiteoutRectElement } from './verify-service';
+export {
+  verifyRedactedPdf,
+  buildCertificate,
+  shouldRunRedactVerify,
+  isWhiteoutRectElement,
+  findRedactedStringsInRawBytes,
+  sha256Hex,
+  sha256String,
+} from './verify-service';
 export type {
   RedactCheckId,
   RedactCheckResult,

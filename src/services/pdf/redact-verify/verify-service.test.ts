@@ -224,3 +224,47 @@ test('certificate only present on all-pass', async () => {
   // Certificate is always returned by buildCertificate — the caller (verifyRedactedPdf)
   // decides whether to include it based on passed=true
 });
+
+// --- checkMetadataXmp real implementation tests ---
+
+async function createPdfWithAuthor(author: string): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.addPage([612, 792]);
+  doc.setAuthor(author);
+  const bytes = await doc.save();
+  const stable = new Uint8Array(bytes.byteLength);
+  stable.set(bytes);
+  return stable;
+}
+
+async function createCleanPdf(): Promise<Uint8Array> {
+  // Load and immediately re-save so pdf-lib resets the Info dict to only /Producer
+  const src = await PDFDocument.create();
+  src.addPage([612, 792]);
+  const rawBytes = await src.save();
+  // Load with updateMetadata:false to avoid pdf-lib auto-writing CreationDate etc.
+  const doc = await PDFDocument.load(rawBytes, { updateMetadata: false });
+  const bytes = await doc.save({ updateFieldAppearances: false });
+  const stable = new Uint8Array(bytes.byteLength);
+  stable.set(bytes);
+  return stable;
+}
+
+test('checkMetadataXmp: fails when Info dict contains Author', async () => {
+  const outputBytes = await createPdfWithAuthor('Anna Karenina');
+  // verifyRedactedPdf runs all 4 checks including checkMetadataXmp; we can read the
+  // metadata_xmp result directly from the checks array.
+  const result = await verifyRedactedPdf(outputBytes, outputBytes, [], 'test');
+  const metaCheck = result.checks.find((c) => c.id === 'metadata_xmp');
+  assert.ok(metaCheck, 'metadata_xmp check must be present');
+  assert.equal(metaCheck?.result, 'fail', 'should fail when Author is set in Info dict');
+  assert.ok(metaCheck?.message?.includes('/Author'), `message should mention /Author, got: ${metaCheck?.message}`);
+});
+
+test('checkMetadataXmp: passes for clean pdf with only Producer', async () => {
+  const outputBytes = await createCleanPdf();
+  const result = await verifyRedactedPdf(outputBytes, outputBytes, [], 'test');
+  const metaCheck = result.checks.find((c) => c.id === 'metadata_xmp');
+  assert.ok(metaCheck, 'metadata_xmp check must be present');
+  assert.equal(metaCheck?.result, 'pass', 'should pass for clean pdf with only Producer in Info dict');
+});
