@@ -41,12 +41,39 @@ Last updated: 2026-11-28
   появляется `invoice (cleaned)`. 1 passed (1.8 мин).
 
 Проверено: `npm test` 617/617, `npm run build` exit 0 (52 с), `audit:workerization:strict`
-`main-thread-forbidden: 0`, e2e 1 passed. Пуш не делал — ждёт фаундера.
+`main-thread-forbidden: 0`, e2e 1 passed.
 
-Осталось: этап 4 — настоящий `checkMetadataXmp` в `verify-service.ts` вместо заглушки и сертификат
-P.1 в Pro (SHA-256 входа/выхода, разблокировка отчёта по плану через `runtime.billing.getContext()`);
-этап 5 — копирайт и обещания на сайте (метаданные вернуть в список проверок `redact-pdf.ts` только
-после этапа 4); этап 6 — телеметрия `STUDIO_PRIVACY_*` и воронка; этап 7 — роллаут.
+Этап 4 и 5 закрыты (`3036f9f`; начал фаундер, я довёл и починил тесты):
+- `checkMetadataXmp` больше не заглушка: разрешённые ключи Info — ровно те, что pdf-lib пишет сам
+  (`/Producer`, `/Creator`, `/CreationDate`, `/ModDate`); всё остальное (Author, Title, Subject,
+  Keywords) — `fail`. XMP ищется и в каталоге, и как `<?xpacket` в байтах. Владелец разрешал только
+  `/Producer` — так нельзя: проба `PDFDocument.create()` + `load({updateMetadata:false})` +
+  `save({updateFieldAppearances:false})` даёт четыре ключа, то есть проверка падала на чистом файле.
+- `buildCertificate` принимает `tool`; `sha256Hex`, `sha256String` и `findRedactedStringsInRawBytes`
+  экспортированы (сканер вынесен из `checkRawBytes`, дубль цикла убран) — плагин больше не держит
+  свою копию SHA-256.
+- Сертификат P.1 строится только когда все четыре проверки `pass`, и считается по факту, а не на веру:
+  `text_extract` — повторный аудит пуст; `metadata_xmp` — пустые metadata, нет XMP/JS/вложений;
+  `annotations` — `annotations 0 && formFields 0`; `raw_bytes` — скан очищенных байтов на каждое
+  удалённое значение (UTF-8, Latin-1, pdf-escaped, `<FEFF…>` UTF-16BE), `skip` без значений.
+  `tool: 'studio.privacy.sanitize'`, `appVersion: 'privacy-audit'`.
+- ДЕНЬГИ: гейт на **сертификат редакции** в `studio-top-nav.tsx`, который появился вместе с этапом 4,
+  я убрал. Он противоречит обещанию на проде (`website/src/data/features/redact-pdf.ts:89`: «The checks
+  and the certificate are part of the free workflow») и нашему записанному решению «в Pro только новый
+  сертификат P.1». Бесплатный сертификат редакции оставлен, Pro-гейт остался только у P.1.
+- Сайт: в `/features/redact-pdf` метаданные вернулись в список настоящих проверок (теперь это правда),
+  changelog — запись «The privacy check can hand you a certificate».
+- Телеметрия: скачивание сертификата P.1 идёт через `recordDownloadOutcome`
+  (`surface: 'studio'`, `exit: 'convert_panel'`, `toolId: 'studio.privacy.sanitize'`) — отдельного
+  события нет намеренно, как у сертификата редакции (`contracts.ts:476`).
+- Проверено: `npx tsc --noEmit` чисто, `npm test` 619/619, `npm run build` ✓ 51.32 с,
+  `audit:workerization:strict` `main-thread-forbidden: 0`, e2e расширен проверкой кнопки
+  «Download certificate (Pro)» (значит, сертификат реально построился) — 1 passed (1.7 мин),
+  `npm run build:web` + `npm run audit:seo` passed.
+
+Осталось: этап 6 — воронка по `app_output_downloaded` для `studio.privacy.sanitize` (смотреть, доходит ли
+до сертификата) — в основном дело данных, не кода; этап 7 — роллаут и проверка прод-бандла. Пуш не делал:
+локально 5 коммитов впереди `origin/main` (4348188, e84554a, 2800ece, 3036f9f + этот журнал), ждёт фаундера.
 
 ## Сессия 2026-11-27 (23) — P.1 Pre-send Privacy Audit: план v2 и деньги
 
