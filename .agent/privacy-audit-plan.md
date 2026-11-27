@@ -32,7 +32,7 @@ Not decided by code: money rules change only with the owner's explicit word. Thi
 | Phone (`+`, groups of 3+) | regex | whiteout |
 | IBAN (`[A-Z]{2}\d{2}` + mod-97) | regex + checksum | whiteout |
 | Card number (Luhn, 13–19 digits, prefixes 4/5/3/6) | regex + checksum | whiteout |
-| Document id (`\d{6}[- ]?\d{4}`, passport-ish patterns) | regex | whiteout |
+| Document id — only next to a keyword (`Passport`, `ID`, `Personal code`, `SSN`, `личный код`) | regex + anchor | whiteout; unreferenced number runs are not reported |
 | Marked confidential (`CONFIDENTIAL`, `NDA`, `INTERNAL`, `строго конфиденциально`) | keyword | report only (user decides) |
 | Author / software / dates in Info dict | structure | strip on export |
 | XMP metadata (`/Metadata`) | structure | strip on export |
@@ -106,13 +106,36 @@ addresses (too many false positives), ML anything.
 - Pro gate for the certificate goes into `handleDownloadCertificate` and its comment
   (`studio-top-nav.tsx:460-478`, today: "deliberately not charged against the daily allowance").
 
+### Corrections from the third review (verified in code and by probe)
+
+1. **Form flatten order.** `pdf-lib` probe on 2026-11-27 (temp script, since deleted):
+   a fresh `PDFDocument.create()` + `copyPages()` output has `getForm().getFields() === 0`, so
+   `outputDoc.getForm().flatten()` is a no-op while the widget annotations stay on the page — deleting
+   `/Annots` there loses the filled values instead of baking them. Flattening the **source** document
+   first (`srcDoc.getForm().flatten()` in `try/catch`, one call per source) removes the fields and
+   draws their appearances into page content; the widget annotations are still left behind by pdf-lib,
+   so `/Annots` is stripped after `copyPages`. Acceptance test for Stage 2: a fixture with a filled
+   text field, run through flatten + strip, must still yield its value through pdf.js text extraction.
+   If `flatten()` throws (signature or locked fields), the report says the values could not be baked in;
+   the page still exports without the annotations.
+2. **Document id** is keyword-anchored only (see §2). A bare `\d{6}-\d{4}` would redact order and
+   article numbers, which damages a normal invoice.
+3. **Certificate gate scope.** Only the new privacy-audit certificate goes to Pro. The existing
+   redaction certificate stays free: `website/src/data/features/redact-pdf.ts:89` promises "The checks
+   and the certificate are part of the free workflow", and gating it would break a public promise plus
+   the free-path e2e tests. Both artifacts must be distinguishable in code (`tool` field) and in copy.
+4. **Live false claim found.** The redaction page said the export is re-checked for metadata
+   (`website/src/data/features/redact-pdf.ts`, capabilities and proof text) while
+   `checkMetadataXmp` is a stub. The copy now names only the checks that run (strings, annotations, raw
+   bytes); metadata returns to the list in Stage 4 together with real stripping. Changelog entry added.
+
 ## 4. Stages
 
 | Stage | Work | Days |
 |---|---|---|
 | 0 | This contract: detectors, actions, anchors, money, limits | 0.5 (done) |
 | 1 | Detectors + span→rect mapping + IBAN mod-97 / Luhn + tests | 1.5 |
-| 2 | Sanitize apply (cover rects) + structure strip + forced rebuild at export | 1.5 |
+| 2 | Sanitize apply (cover rects) + structure strip + forced rebuild at export; forms are flattened on the source document before `copyPages` | 1.5 |
 | 3 | UI panel: grouped checkboxes, green statuses, "Clean & download", Pro-locked certificate row | 0.5 |
 | 4 | Real metadata check in verify-service + audit report + certificate in Pro | 0.5 |
 | 5 | Fixtures (synthetic PDFs with author/XMP/JS/annot/embedded) + unit + e2e | 1 |

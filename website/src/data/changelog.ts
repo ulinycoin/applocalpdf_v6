@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-27',
+    title: 'Redaction checks are described exactly as they run',
+    summary:
+      'The redaction page no longer claims a metadata check that has not been implemented yet.',
+    items: [
+      'Checked today, and said so: the removed strings, annotations and raw bytes.',
+      'Metadata joined the check list in the code as a stub that always passed; it is now named in the page only when the pre-send privacy audit ships with real stripping.',
+      'Nothing changes in what a passing redaction offers: the PDF download and the certificate stay free.',
+    ],
+    links: [{ label: 'Redact PDF', href: '/features/redact-pdf' }],
+  },
+  {
+    date: '2026-11-27',
     title: 'Studio workspaces are unlimited on every plan',
     summary:
       'The wall now lives where the business model says it should: at the download, not at the fourth document you open.',

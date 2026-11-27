@@ -8,7 +8,7 @@ import type { FeaturePageData } from '../featurePages';
  * Every claim here maps to code that runs on export: the applier removes the text operators under
  * a drawn box (src/services/pdf/studio-text-edit-applier.ts, processRectElement), and the verifier
  * (src/services/pdf/redact-verify/verify-service.ts) re-reads the output for the removed strings,
- * metadata, annotations and raw bytes before a certificate is issued.
+ * annotations and raw bytes before a certificate is issued.
  */
 export const redact_pdf: FeaturePageData = {
     slug: 'redact-pdf',
@@ -20,7 +20,7 @@ export const redact_pdf: FeaturePageData = {
     eyebrow: 'Redact PDF',
     capabilities: [
       'Remove the text under a box you draw instead of covering it',
-      'Re-check the finished page for the removed strings, metadata, annotations and raw bytes',
+      'Re-check the finished page for the removed strings, annotations and raw bytes',
       'Download a certificate with the hashes and check results when every check passes',
     ],
     whyLocal: [
@@ -39,7 +39,7 @@ export const redact_pdf: FeaturePageData = {
       'Publish a case study with names and account numbers deleted',
     ],
     proofTitle: 'A redaction you can check before the file leaves your hands',
-    proofBody: 'The box is painted only after the text operators under it are removed from the page content stream. On export the applier output is read back and checked for the strings that were removed, then for leftover metadata, annotations and raw bytes — the same four places redaction usually leaks.',
+    proofBody: 'The box is painted only after the text operators under it are removed from the page content stream. On export the applier output is read back and checked for the strings that were removed, then for leftover annotations and raw bytes. Metadata joins that list when the pre-send privacy audit ships and actually strips it.',
     objectionTitle: 'What people ask before trusting a redaction tool',
     objectionBody: 'Most tools ask you to trust a black rectangle. The honest answer is that covering text and deleting text are different operations, and only one of them survives copy-paste, text search and a metadata dump.',
     ctaNote: 'Open Redact PDF when the job is removing content for good and being able to show what was checked.',
