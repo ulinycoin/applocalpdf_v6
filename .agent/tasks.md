@@ -24,6 +24,11 @@ Last updated: 2026-11-28
   строках он работает, а баг проявляется при rect'ах на одной строке/после снятия оператора.
 - ВАЖНО для whiteout: тот же баг в общем движке касается нескольких плашек на одной странице. Сейчас
   изоляция сделана в privacy-пути; сам applier не переписан — это отдельная задача, если всплывёт в Studio.
+- Визуальный дефект из скриншота: сертификатная кнопка на светлой панели использовала тёмный класс
+  `.btn-secondary` (белый текст на прозрачном фоне) и выглядела пустой пилюлей, хотя Playwright её
+  находил по accessible name. Панель переведена на светлые `.cvt-btn-primary` / `.cvt-btn-ghost`,
+  добавлена кнопка «Back to canvas» (после чистки возвращает в канвас, не через верхнее «Studio»).
+  e2e теперь проверяет контраст подписи (ratio > 3) и что «Back to canvas» закрывает панель.
 - Третья причина, найденная по e2e: pdf-lib дописывает `Producer`/`Creator`/`CreationDate` в Info на
   **загрузке** (по умолчанию `updateMetadata: true`), поэтому после переноса cover'ов структура снова
   переставала быть чистой и сертификат не строился (панель при этом честно писала «второй прогон пуст»).
@@ -31,9 +36,11 @@ Last updated: 2026-11-28
   меняется); cleaning-путь передаёт `false`. Тест `sanitize.test.ts` теперь требует
   `structure.metadata === {}`.
 
-Проверено: `npm test` 620/620, `npm run build` exit 0 (1 мин 21 с), `audit:workerization:strict` exit 0,
-e2e `studio-privacy-audit` — перепрогон после фиксов. Changelog — «Cleaning a file with form fields fixes
-the cover». Временные пробы из `.tmp/` убраны.
+Проверено: `npm test` 620/620, `npm run build` exit 0 (1 мин 14 с), `audit:workerization:strict` exit 0,
+eslint по панели — 0 ошибок (1 старый warning `exhaustive-deps`), e2e `studio-privacy-audit` — 1 passed
+(15.6 с) на сборке после фикса кнопки: контраст подписи `ratio > 3`, «Back to canvas» закрывает панель,
+`invoice (cleaned)` остаётся на канвасе. Changelog — «Cleaning a file with form fields fixes
+the cover». Временные пробы из `.tmp/` убраны. Коммиты: `6996c68` (чистка), `4af1757` (панель, e2e).
 
 ## Сессия 2026-11-28 (24) — P.1: этапы 2 и 3 (sanitize + панель Privacy Check)
 
