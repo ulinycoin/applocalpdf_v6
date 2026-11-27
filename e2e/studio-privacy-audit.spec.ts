@@ -47,8 +47,30 @@ test('privacy check finds personal data, cleans it, and re-checks the result', a
   await expect(page.getByText('Cleaned and checked again')).toBeVisible({ timeout: 90_000 });
   await expect(page.getByText('The second', { exact: false })).toBeVisible();
   // The certificate is generated only when every check passed; on free it is offered behind Pro.
-  await expect(page.getByRole('button', { name: 'Download certificate (Pro)' })).toBeVisible();
+  const certificate = page.getByRole('button', { name: 'Download certificate (Pro)' });
+  await expect(certificate).toBeVisible();
+  // This panel sits on the light convert surface; a dark-theme button class once rendered white text
+  // on white and looked like an empty pill, so check the label actually reads against its background.
+  const contrast = await certificate.evaluate((element) => {
+    const parse = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    const channel = (value: number) => {
+      const unit = value / 255;
+      return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (rgb: number[]) => 0.2126 * channel(rgb[0]!) + 0.7152 * channel(rgb[1]!) + 0.0722 * channel(rgb[2]!);
+    const style = getComputedStyle(element);
+    let background = style.backgroundColor;
+    for (let node = element.parentElement; node && (background === 'rgba(0, 0, 0, 0)' || background === 'transparent'); node = node.parentElement) {
+      background = getComputedStyle(node).backgroundColor;
+    }
+    const ink = luminance(parse(style.color));
+    const paper = luminance(parse(background));
+    const ratio = (Math.max(ink, paper) + 0.05) / (Math.min(ink, paper) + 0.05);
+    return { ratio, color: style.color, background };
+  });
+  expect(contrast.ratio, JSON.stringify(contrast)).toBeGreaterThan(3);
 
-  await page.getByRole('button', { name: 'Studio', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to canvas' }).click();
+  await expect(page.locator('.privacy-check-summary')).toHaveCount(0);
   await expect(page.getByText('invoice (cleaned)', { exact: false })).toBeVisible({ timeout: 90_000 });
 });

@@ -277,7 +277,7 @@ export function StudioPrivacyAuditPanel({
               <div className="pdf-info-alert pdf-info-alert--error">
                 <strong>{result ? 'Cleaning stopped' : 'Check failed'}</strong>
                 <p>{error}</p>
-                <button className="btn-secondary" type="button" onClick={() => void runAudit()} style={{ marginTop: 12 }} disabled={busy}>
+                <button className="cvt-btn-ghost" type="button" onClick={() => void runAudit()} style={{ marginTop: 12 }} disabled={busy}>
                   Check again
                 </button>
               </div>
@@ -351,7 +351,7 @@ export function StudioPrivacyAuditPanel({
                 <div className="privacy-check-actions">
                   <button
                     type="button"
-                    className="btn-primary"
+                    className="cvt-btn-primary"
                     onClick={() => void cleanFile()}
                     disabled={isCleaning || (selectedCount === 0 && rows.length === 0)}
                   >
@@ -378,11 +378,14 @@ export function StudioPrivacyAuditPanel({
                     check found nothing left.
                   </p>
                   <p>The cleaned copy is on the canvas — export it from there as usual.</p>
-                  {result.certificateJson && (
-                    <div className="privacy-check-actions" style={{ marginTop: 12 }}>
+                  <div className="privacy-check-actions" style={{ marginTop: 12 }}>
+                    <button type="button" className="cvt-btn-primary" onClick={onClose}>
+                      Back to canvas
+                    </button>
+                    {result.certificateJson && (
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="cvt-btn-ghost"
                         onClick={() => {
                           const certificateJson = result.certificateJson;
                           if (!certificateJson) {
@@ -414,10 +417,12 @@ export function StudioPrivacyAuditPanel({
                       >
                         {plan === 'pro' ? 'Download certificate' : 'Download certificate (Pro)'}
                       </button>
-                      <span className="privacy-check-hint">
-                        SHA-256 hashes and check results as JSON proof of cleaning.
-                      </span>
-                    </div>
+                    )}
+                  </div>
+                  {result.certificateJson && (
+                    <span className="privacy-check-hint">
+                      SHA-256 hashes and check results as JSON proof of cleaning.
+                    </span>
                   )}
                 </div>
               </div>

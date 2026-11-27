@@ -9173,7 +9173,15 @@ textarea:focus-visible {
 
 .privacy-check-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+
+.privacy-check-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 0.86rem;
 }
 
 .privacy-check-note {

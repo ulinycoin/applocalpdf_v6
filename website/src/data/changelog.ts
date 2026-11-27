@@ -22,6 +22,7 @@ export const changelog: ChangelogEntry[] = [
       'Filled form fields are flattened into the page, which appends their appearance at the end of the page content. On pages with a field under a match the white field background could cover the black rectangle — covers are now painted after the structure is stripped.',
       'A file with several matches is cleaned one match at a time. Batched changes to the same content stream could leave one match in the file while its cover was already drawn.',
       'The certificate is still withheld until the re-check finds nothing — a file that keeps a match is never reported as clean.',
+      'The result screen now has a "Back to canvas" button, and the certificate button is readable on the light panel — it used a dark-theme class and looked like an empty pill.',
     ],
     links: [{ label: 'Redact PDF', href: '/features/redact-pdf' }],
   },
