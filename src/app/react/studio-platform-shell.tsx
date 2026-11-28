@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, useLocation } from 'react-router-dom';
-import { PlatformProvider } from './platform-context';
+import { BootstrapPlatformProvider } from './platform-bootstrap';
 import { ToolRoutes } from './tool-routes';
 import { UxFeedbackOverlay } from './ux-feedback-overlay';
 import { TelemetryPanel } from './telemetry-panel';
@@ -35,7 +35,7 @@ export function StudioPlatformShell() {
   return (
     <BrowserRouter basename={APP_BASE_PATH} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <PageViewTracker />
-      <PlatformProvider>
+      <BootstrapPlatformProvider>
         <StudioExportOfferProvider>
           <UxFeedbackOverlay />
           <div className="studio-app-layout">
@@ -54,7 +54,7 @@ export function StudioPlatformShell() {
             </main>
           </div>
         </StudioExportOfferProvider>
-      </PlatformProvider>
+      </BootstrapPlatformProvider>
     </BrowserRouter>
   );
 }
