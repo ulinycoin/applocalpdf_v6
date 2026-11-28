@@ -34,6 +34,13 @@ exit 0 (то же stale-lastmod-предупреждение). Коммит `d04
 
 Состояние: 24 коммита впереди `origin/main`, ничего не запушено — жду явного OK фаундера.
 
+Пуш (29.11, после «делай»): `203d9db..9ab34be` → `origin/main`, вместе с коммитом журнала.
+Прод проверен на живом сайте: `/app/studio` отдаёт новый бандл `index-D855-bff.js` (до пуша
+`index-DA_sbeK1.js`), панель грузит чанк `StudioPrivacyAuditPanel-DiSa4AmV.js`; на реальном PDF
+(меил + телефон + Author) панель показала «2 things worth a look», подписи над значениями,
+счётчики справа, `--bg-2` у карточки; `/changelog` показывает «A cleaned file keeps the words
+around each match» и «The privacy check can hand you a certificate».
+
 ## Сессия 2026-11-28 (30) — Privacy Check: решение не делать локаль под Латвию и детектор имён
 
 Фаундер после проверки фикса: «нет смысла делать под латвию и имена то же». Решение:
