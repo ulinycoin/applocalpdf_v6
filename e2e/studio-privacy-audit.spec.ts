@@ -74,3 +74,37 @@ test('privacy check finds personal data, cleans it, and re-checks the result', a
   await expect(page.locator('.privacy-check-summary')).toHaveCount(0);
   await expect(page.getByText('invoice (cleaned)', { exact: false })).toBeVisible({ timeout: 90_000 });
 });
+
+test('privacy panel stays readable on a phone viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    (window as unknown as { __PLAYWRIGHT_TEST__?: boolean }).__PLAYWRIGHT_TEST__ = true;
+  });
+
+  const fixture = await fixtureWithPersonalData();
+  await page.goto('/app/studio');
+  await page.locator('input[type="file"]').first().setInputFiles(fixture);
+
+  await page.getByRole('button', { name: /Open tools/ }).click();
+  await page.getByRole('button', { name: 'Privacy Check' }).click();
+
+  await expect(page.getByText('worth a look', { exact: false })).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText('Email addresses')).toBeVisible();
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  // Label and values collapsed into one run in an earlier build: no element targeted
+  // .privacy-check-row, so "Email addresses" and the address rendered as one line.
+  const rows = await page.evaluate(() =>
+    [...document.querySelectorAll('.privacy-check-row')].map((row) => {
+      const label = row.querySelector('.privacy-check-row-label')?.getBoundingClientRect();
+      const value = row.querySelector('.privacy-check-row-values')?.getBoundingClientRect();
+      return label && value ? { text: row.textContent ?? '', labelBottom: label.bottom, valueTop: value.top } : null;
+    }).filter((row): row is { text: string; labelBottom: number; valueTop: number } => row !== null),
+  );
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) {
+    expect(row.valueTop, row.text).toBeGreaterThanOrEqual(row.labelBottom - 1);
+  }
+});

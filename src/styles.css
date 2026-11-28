@@ -9171,11 +9171,112 @@ textarea:focus-visible {
   font-size: 0.86rem;
 }
 
+.privacy-check-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-2);
+}
+
+.privacy-check-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.privacy-check-summary strong {
+  font-size: 0.95rem;
+}
+
+.privacy-check-summary p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.privacy-check-summary.is-clear {
+  border-color: rgba(34, 160, 90, 0.35);
+}
+
+.privacy-check-group {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.privacy-check-group-title {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.privacy-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: default;
+}
+
+.privacy-check-row:has(input[type='checkbox']) {
+  cursor: pointer;
+}
+
+.privacy-check-row:has(input[type='checkbox']):hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.privacy-check-row input[type='checkbox'] {
+  margin: 2px 0 0;
+  flex: none;
+}
+
+.privacy-check-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.privacy-check-row-label {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.privacy-check-row-values {
+  color: var(--muted);
+  font-size: 0.82rem;
+  word-break: break-word;
+}
+
+.privacy-check-row-count {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.privacy-check-row--empty {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
 .privacy-check-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-top: 16px;
 }
 
 .privacy-check-hint {

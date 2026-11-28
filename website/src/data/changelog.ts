@@ -25,6 +25,7 @@ export const changelog: ChangelogEntry[] = [
       'When a rect only covers part of a line, cleaning now takes just the lines whose baseline is inside the rect; the nearest line above is never pulled in as a fallback.',
       'Filled form fields are still flattened, and every match is still cleaned in its own pass. The certificate is still withheld until the re-check finds nothing.',
       'The result screen keeps the "Back to canvas" button and the readable certificate button.',
+      'The findings list now has real layout rules: on a phone the label and the value no longer run together ("Email addressesanna.k@example.com"), and long values wrap inside the panel instead of pushing it off screen.',
     ],
     links: [{ label: 'Redact PDF', href: '/features/redact-pdf' }],
   },
