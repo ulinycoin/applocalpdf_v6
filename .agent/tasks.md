@@ -1,6 +1,38 @@
 # Active Tasks
 
-Last updated: 2026-11-28
+Last updated: 2026-11-29
+
+## Сессия 2026-11-29 (31) — проверки перед пушем: release:check, billing, мобильная панель Privacy Check
+
+Фаундер: «тогда выполняй проверку» — три проверки, которых не хватало перед пушем 22 коммитов.
+
+Итоги:
+- `npm run billing:preflight` — exit 0, одно известное предупреждение: пересекаются id месячного и
+  годового продукта `917519`.
+- `npm run release:check` — exit 0 (тесты, `build:all`, `audit:workerization:strict`, `audit:seo`).
+  `audit:seo` показывает stale-lastmod для `/`, `/features`, `/ja`, `/zh`: файл
+  `website/src/data/featurePages.ts` имеет mtime 27.11, а записанный lastmod 26.11. Это не от
+  текущих правок (файл не менялся, дерево чистое) — давняя запись в mtime; `npm run seo:lastmod`
+  пишет даты из git и это предупреждение не снимает. Коммит `3841a79` обновляет
+  `website/src/data/lastmod.json` после правки changelog (тот случай, который audit ловил
+  по-настоящему, — `/changelog`).
+- Мобильная проверка 390×844 (Playwright, настоящие байты): панель не вылезает за экран
+  (`scrollWidth` 390), но у списка находок вообще не было CSS: `privacy-check-summary`,
+  `-group`, `-row`, `-row-main`, `-row-label`, `-row-values`, `-row-count` нигде не описаны,
+  поэтому подпись и значение слипались («Email addressesanna.k@example.com1», «AuthorAnna
+  Kareninastripped»). Добавлены правила в `src/styles.css`: карточка summary с `--bg-2` и
+  зелёной рамкой в `.is-clear`, колонка группы с uppercase-заголовком, строка с чекбоксом,
+  label над переносимыми values, счётчик справа, отступ у `.privacy-check-actions`.
+- В `e2e/studio-privacy-audit.spec.ts` добавлен второй тест «privacy panel stays readable on a
+  phone viewport»: 390×844, открытие через «Open tools», проверка отсутствия горизонтального
+  скролла и того, что values каждой строки ниже своей label. Спека — 2 passed (14.3 с).
+- Changelog дополнен пунктом про раскладку списка находок на телефоне.
+
+Гейт после правок: `npm test` 627/627, `npm run build` exit 0 (49.5 с),
+`audit:workerization:strict` exit 0, eslint по спеке чисто, повторный `npm run release:check`
+exit 0 (то же stale-lastmod-предупреждение). Коммит `d044c0c` (CSS, e2e, changelog).
+
+Состояние: 24 коммита впереди `origin/main`, ничего не запушено — жду явного OK фаундера.
 
 ## Сессия 2026-11-28 (30) — Privacy Check: решение не делать локаль под Латвию и детектор имён
 
