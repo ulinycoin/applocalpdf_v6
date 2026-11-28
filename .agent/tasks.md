@@ -2,6 +2,34 @@
 
 Last updated: 2026-11-28
 
+## Сессия 2026-11-28 (27) — 8 мёртвых UI-модулей удалены (1 097 строк)
+
+Фаундер прислал следующий уровень аудита fallow: 10 файлов без входящих рёбер (4 панели
+`Studio*SettingsPanel.tsx`, `api-key-manager`, `server-processor`, копия `browser-context`,
+`main-example`, два `Studio*FloatingMenu`), dead exports 23.7%, 286 функций выше порога сложности,
+127 групп клонов. `fallow` локально нет, поэтому воспроизвести проценты не мог — список файлов
+проверил сам: grep по статическим импортам, динамическим `import()` и `new URL(...)` worker-входам
+в `src/`, `e2e/`, `api/`, `scripts/` — совпал ровно на 10 файлах.
+
+Что удалено (по решению фаундера — 8 из 10, `core/api` оставлен под будущий serverless API):
+- `src/v6/components/Studio/convert/StudioCompressPdfSettingsPanel.tsx` (53),
+  `...StudioExtractImagesSettingsPanel.tsx` (247), `...StudioOcrSettingsPanel.tsx` (112),
+  `...StudioPdfToJpgSettingsPanel.tsx` (46) — вытеснены инлайн-настройками `StudioConvertWorkspace`;
+- `src/v6/components/Studio/StudioFloatingMenu.tsx` (277) и `...StudioDraggableFloatingMenu.tsx` (242) —
+  остатки доконвасного меню;
+- `src/core/telemetry/browser-context.ts` (106) — старая копия `app/platform/browser-context.ts` без
+  `buildSessionAttributedEvent` (diff 21 строка), второй источник правды для той же логики;
+- `src/app/react/main-example.tsx` (14).
+
+Оставлено сознательно: `src/core/api/api-key-manager.ts` (161) и `src/core/api/server-processor.ts` (146):
+серверные заготовки, реально не подключены (`api/keys/list.ts` инлайнит Upstash-доступ, комментарий
+объясняет почему), но фаундер держит их под API.
+
+Гейт: `npm test` 620/620, `npm run build` exit 0 (1 мин 7 с), `audit:workerization:strict` exit 0
+(`main-thread-forbidden: 0`), `npm run lint` — те же 65 errors, что и до правки (предсуществующие),
+warnings 189 вместо 191 (два удалённых файла). Changelog не трогал: пользовательского изменения нет.
+Коммит: `67bf3c7`.
+
 ## Сессия 2026-11-28 (26) — платформенный контекст разрезан: цикл из 20 модулей снят
 
 Фаундер прислал разбор: 20 циклов вокруг `src/app/react/platform-context.tsx` (bootstrap →
