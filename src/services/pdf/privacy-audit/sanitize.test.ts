@@ -62,7 +62,7 @@ test('the cover is painted after a flattened form, so a widget background cannot
   }
 
   const widgetAt = stream.search(/\/FlatWidget-\d+ Do/);
-  const coverAt = stream.lastIndexOf('0 0 0 rg');
+  const coverAt = stream.lastIndexOf('1 1 1 rg');
   assert.ok(widgetAt >= 0, 'the flattened widget should be in the page stream');
-  assert.ok(coverAt > widgetAt, 'the black cover must be drawn after the widget appearance');
+  assert.ok(coverAt > widgetAt, 'the cover must be drawn after the widget appearance');
 });

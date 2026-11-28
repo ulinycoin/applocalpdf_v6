@@ -24,7 +24,7 @@ export interface PrivacyRedactionRect {
 }
 
 const PAD_X_RATIO = 0.004;
-const PAD_Y_RATIO = 0.006;
+const PAD_Y_RATIO = 0.001;
 
 function centerY(span: PdfTextLayerSpan): number {
   return span.yRatio + span.heightRatio / 2;

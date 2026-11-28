@@ -89,6 +89,17 @@ test('rectsForMatches maps offsets inside one span proportionally', () => {
   assert.ok(rect.widthRatio > 0 && rect.xRatio + rect.widthRatio <= 1);
 });
 
+test('a cover stays inside the text line and does not reach the line above', () => {
+  const spans = [span('personas kods 13067410411', 0.14, 0.5, 0.3, 0.0131)];
+  const index = buildSpanTextIndex(spans);
+  const rects = rectsForMatches(index, detectPrivacyMatches(index.text), 1);
+
+  assert.equal(rects.length, 1);
+  const rect = rects[0]!;
+  assert.ok(rect.yRatio >= 0.5 - 0.0015, `cover starts at ${rect.yRatio}, above the span top`);
+  assert.ok(rect.heightRatio <= 0.0131 + 0.0025, `cover is ${rect.heightRatio} tall for a 0.0131 line`);
+});
+
 test('rectsForMatches splits a match that crosses two spans on the same line', () => {
   const spans = [span('contact a.b@example', 0.05, 0.1, 0.3), span('.com now', 0.35, 0.1, 0.1)];
   const index = buildSpanTextIndex(spans);

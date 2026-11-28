@@ -17,7 +17,9 @@ export interface PrivacySanitizeResult {
   };
 }
 
-const COVER_FILL = '#000000';
+// The page background is white on the documents this tool targets; a white cover reads as a gap in
+// the text instead of a black bar the founder rejected. The text itself is already removed.
+const COVER_FILL = '#FFFFFF';
 
 function rectElement(rect: PrivacyRedactionRect, pageIndex: number, index: number): WorkerStudioRectEditElement {
   return {

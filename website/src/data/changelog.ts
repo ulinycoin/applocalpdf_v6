@@ -15,14 +15,16 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-28',
-    title: 'Cleaning a file with form fields fixes the cover',
+    title: 'A cleaned file keeps the words around each match',
     summary:
-      'A cleaned copy now paints its black covers last and clears every match in its own pass, so one leftover match no longer hides behind a white field appearance.',
+      'The privacy cleaner now removes only the text it found: covers are white gaps instead of black bars, and the line next to a match stays untouched.',
     items: [
-      'Filled form fields are flattened into the page, which appends their appearance at the end of the page content. On pages with a field under a match the white field background could cover the black rectangle — covers are now painted after the structure is stripped.',
-      'A file with several matches is cleaned one match at a time. Batched changes to the same content stream could leave one match in the file while its cover was already drawn.',
-      'The certificate is still withheld until the re-check finds nothing — a file that keeps a match is never reported as clean.',
-      'The result screen now has a "Back to canvas" button, and the certificate button is readable on the light panel — it used a dark-theme class and looked like an empty pill.',
+      'Covers are painted white, not black. The text under a match is removed from the file, so a white gap reads as a blank space instead of a heavy black bar.',
+      'A cover stays inside its own line again: it is shorter than the line box, so it no longer touches the line above.',
+      'Text widths come from the font itself. The previous estimate counted both bytes of every character in the embedded two-byte font and almost doubled a word, so words outside the match were swept in and removed — the line "kontrolbraucienu ar vieglo automobili, valsts" lost half of itself next to a redacted personal code.',
+      'When a rect only covers part of a line, cleaning now takes just the lines whose baseline is inside the rect; the nearest line above is never pulled in as a fallback.',
+      'Filled form fields are still flattened, and every match is still cleaned in its own pass. The certificate is still withheld until the re-check finds nothing.',
+      'The result screen keeps the "Back to canvas" button and the readable certificate button.',
     ],
     links: [{ label: 'Redact PDF', href: '/features/redact-pdf' }],
   },

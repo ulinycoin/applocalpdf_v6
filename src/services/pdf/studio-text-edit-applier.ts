@@ -13,6 +13,7 @@ import type {
 } from '../../core/types/contracts';
 import { parsePdfTextOperators } from './pdf-content-stream-parser';
 import { decodePageStreamToLatin1 } from './pdf-content-stream-decode';
+import { readPageFontWidths } from './text-edit/font-widths';
 import { resolvePublicAssetUrl } from './public-asset-url';
 import { isRasterTextAvailable, rasterizeTextRun } from './text-raster';
 import {
@@ -812,6 +813,9 @@ export async function applyStudioTextEditsToPdfBytes(params: {
   const geometry = resolvePageGeometry(page);
   const pageWidth = geometry.displayWidth;
   const pageHeight = geometry.displayHeight;
+  // Exact glyph advances: a two-byte Identity-H operator read as text doubles its width, which made
+  // redaction rects match words they never covered.
+  const fontWidthsByResource = readPageFontWidths(pdf, page);
 
   pdf.registerFontkit(fontkit);
 
@@ -1785,6 +1789,7 @@ export async function applyStudioTextEditsToPdfBytes(params: {
         pageWidth: geometry.mediaWidth,
         pageHeight: geometry.mediaHeight,
         rect,
+        fontWidthsByResource,
       });
       if (operators.length === 0) {
         operators = collectOperatorsForRedaction({
@@ -1792,6 +1797,7 @@ export async function applyStudioTextEditsToPdfBytes(params: {
           pageWidth: geometry.mediaWidth,
           pageHeight: geometry.mediaHeight,
           rect,
+          fontWidthsByResource,
         });
       }
       if (operators.length > 0) {

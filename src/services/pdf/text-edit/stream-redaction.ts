@@ -1,5 +1,6 @@
 import type { PdfParsedTextOperator } from '../pdf-content-stream-parser';
 import { parsePdfTextOperators } from '../pdf-content-stream-parser';
+import { segmentGlyphCodes, type PdfFontWidths } from './font-widths';
 import type { NormalizedOriginalRect } from './original-rect';
 
 export interface DecodedPdfStreamSlice {
@@ -25,6 +26,17 @@ export function removeOperatorsFromContent(content: string, operators: PdfParsed
   return next;
 }
 
+function lookupFontWidths(
+  map: Map<string, PdfFontWidths> | undefined,
+  resourceName: string | undefined,
+): PdfFontWidths | undefined {
+  if (!map || !resourceName) {
+    return undefined;
+  }
+  // The parser keeps the PDF name form (/FNT0); page resources are keyed without it.
+  return map.get(resourceName.replace(/^\//u, ''));
+}
+
 /** Full-width scripts advance roughly one em; Latin and Cyrillic about half an em. */
 const FULL_WIDTH_CHAR = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60\uffe0-\uffe6]/u;
 
@@ -33,10 +45,24 @@ const FULL_WIDTH_CHAR = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\u
  * outline widths live in the embedded font and are not parsed here, so the estimate is coarse on
  * purpose: it only decides whether the operator overlaps a redaction rect.
  */
-export function estimateOperatorWidthPt(operator: PdfParsedTextOperator): number {
+export function estimateOperatorWidthPt(
+  operator: PdfParsedTextOperator,
+  fontWidths?: PdfFontWidths,
+): number {
   const fontSize = operator.fontSize;
   if (!Number.isFinite(fontSize) || !fontSize || fontSize <= 0) {
     return 0;
+  }
+  if (fontWidths) {
+    // Identity-H operators carry two bytes per glyph; counting each byte as a character doubles the
+    // width and makes a word reach into a rect it never touches.
+    let thousandths = 0;
+    for (const segment of operator.textSegments) {
+      for (const code of segmentGlyphCodes(segment, fontWidths.twoByte)) {
+        thousandths += fontWidths.widths.get(code) ?? fontWidths.defaultWidth;
+      }
+    }
+    return (thousandths / 1000) * fontSize;
   }
   let em = 0;
   for (const segment of operator.textSegments) {
@@ -53,14 +79,25 @@ export function operatorIntersectsRect(params: {
   pageHeight: number;
   rect: NormalizedOriginalRect;
   paddingRatio?: number;
+  /** Vertical slack is tighter than horizontal: a line above a tight rect is 2–3 pt away. */
+  paddingYRatio?: number;
+  fontWidths?: PdfFontWidths;
 }): boolean {
-  const { operator, pageWidth, pageHeight, rect, paddingRatio = 0.004 } = params;
+  const {
+    operator,
+    pageWidth,
+    pageHeight,
+    rect,
+    paddingRatio = 0.004,
+    paddingYRatio = 0.0015,
+    fontWidths,
+  } = params;
   if (!Number.isFinite(operator.textMatrixX) || !Number.isFinite(operator.textMatrixY)) {
     return false;
   }
 
   const padX = paddingRatio * pageWidth;
-  const padY = paddingRatio * pageHeight;
+  const padY = paddingYRatio * pageHeight;
   const left = rect.x * pageWidth - padX;
   const right = (rect.x + rect.w) * pageWidth + padX;
   const pdfTop = pageHeight - rect.y * pageHeight + padY;
@@ -69,7 +106,7 @@ export function operatorIntersectsRect(params: {
   const opY = operator.textMatrixY as number;
   // A whole line is often one Tj: compare the operator's extent, not just where it starts, or the
   // rect paints over text that stays in the stream.
-  const opRight = opX + estimateOperatorWidthPt(operator);
+  const opRight = opX + estimateOperatorWidthPt(operator, fontWidths);
 
   return opRight >= left && opX <= right && opY >= pdfBottom && opY <= pdfTop;
 }
@@ -79,15 +116,18 @@ export function collectOperatorsInRect(params: {
   pageWidth: number;
   pageHeight: number;
   rect: NormalizedOriginalRect;
+  fontWidthsByResource?: Map<string, PdfFontWidths>;
 }): StreamOperatorRef[] {
   const matches: StreamOperatorRef[] = [];
   for (const entry of params.decodedByStream) {
     for (const operator of entry.operators) {
+      const fontWidths = lookupFontWidths(params.fontWidthsByResource, operator.fontResourceName);
       if (operatorIntersectsRect({
         operator,
         pageWidth: params.pageWidth,
         pageHeight: params.pageHeight,
         rect: params.rect,
+        fontWidths,
       })) {
         matches.push({ streamIndex: entry.index, operator });
       }
@@ -103,6 +143,7 @@ export function collectOperatorsForRedaction(params: {
   rect: NormalizedOriginalRect;
   anchorOperator?: PdfParsedTextOperator;
   fontSizeRatio?: number;
+  fontWidthsByResource?: Map<string, PdfFontWidths>;
 }): StreamOperatorRef[] {
   const anchor = resolveRedactionAnchorOperator(params);
   if (!anchor) {
@@ -127,7 +168,8 @@ export function collectOperatorsForRedaction(params: {
       }
       const opX = operator.textMatrixX as number;
       const opY = operator.textMatrixY as number;
-      if (opX > right || opX + estimateOperatorWidthPt(operator) < left) {
+      const fontWidths = lookupFontWidths(params.fontWidthsByResource, operator.fontResourceName);
+      if (opX > right || opX + estimateOperatorWidthPt(operator, fontWidths) < left) {
         continue;
       }
       if (Math.abs(opY - anchorY) > lineThreshold) {
@@ -150,28 +192,30 @@ function resolveRedactionAnchorOperator(params: {
     return params.anchorOperator;
   }
 
+  const top = params.pageHeight - params.rect.y * params.pageHeight;
+  const bottom = params.pageHeight - (params.rect.y + params.rect.h) * params.pageHeight;
   const targetX = (params.rect.x + params.rect.w / 2) * params.pageWidth;
-  const targetPdfY = params.pageHeight - ((params.rect.y + params.rect.h / 2) * params.pageHeight);
   let best: PdfParsedTextOperator | undefined;
-  let bestDistance = Number.POSITIVE_INFINITY;
+  let bestDx = Number.POSITIVE_INFINITY;
 
+  // Only baselines inside the box belong to the box. Picking the globally nearest line instead pulls
+  // in the line above when a tight rect ends a fraction of a point below it, and the whole neighbor
+  // line is then removed ("automobili, valsts" next to a redacted document number).
   for (const entry of params.decodedByStream) {
     for (const operator of entry.operators) {
       if (!Number.isFinite(operator.textMatrixX) || !Number.isFinite(operator.textMatrixY)) {
         continue;
       }
-      const dx = ((operator.textMatrixX as number) - targetX) / params.pageWidth;
-      const dy = ((operator.textMatrixY as number) - targetPdfY) / params.pageHeight;
-      const distance = Math.hypot(dx, dy);
-      if (distance < bestDistance) {
-        bestDistance = distance;
+      const opY = operator.textMatrixY as number;
+      if (opY < bottom || opY > top) {
+        continue;
+      }
+      const dx = Math.abs((operator.textMatrixX as number) - targetX);
+      if (dx < bestDx) {
+        bestDx = dx;
         best = operator;
       }
     }
-  }
-
-  if (!best || bestDistance > 0.08) {
-    return undefined;
   }
   return best;
 }

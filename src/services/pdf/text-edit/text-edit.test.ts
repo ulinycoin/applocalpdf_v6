@@ -73,6 +73,42 @@ test('collectOperatorsForRedaction keeps operators on one baseline only', () => 
   assert.match(matches[0]?.operator.textSegments.join(''), /TOP LINE/u);
 });
 
+test('collectOperatorsForRedaction ignores a line whose baseline is above the rect', () => {
+  const above = 'BT /F1 12 Tf 100 712 Td (ABOVE) Tj ET';
+  const target = 'BT /F1 12 Tf 150 700 Td (TARGET) Tj ET';
+  const content = `${above}\n${target}`;
+  const operators = parsePdfTextOperators(content);
+  const decodedByStream = [{ index: 0, content, operators }];
+
+  // Rect spans y 694..706 in PDF points, so only the baseline at 700 belongs to it.
+  const matches = collectOperatorsForRedaction({
+    decodedByStream,
+    pageWidth: 612,
+    pageHeight: 792,
+    rect: { x: 0.1, y: 0.1086, w: 0.4, h: 0.01515 },
+    fontSizeRatio: 0.03,
+  });
+
+  assert.equal(matches.length, 1);
+  assert.match(matches[0]?.operator.textSegments.join(''), /TARGET/u);
+});
+
+test('collectOperatorsForRedaction removes nothing when no baseline is inside the rect', () => {
+  const content = 'BT /F1 12 Tf 100 700 Td (ABOVE) Tj ET';
+  const operators = parsePdfTextOperators(content);
+  const decodedByStream = [{ index: 0, content, operators }];
+
+  const matches = collectOperatorsForRedaction({
+    decodedByStream,
+    pageWidth: 612,
+    pageHeight: 792,
+    rect: { x: 0.1, y: 0.16, w: 0.4, h: 0.02 },
+    fontSizeRatio: 0.03,
+  });
+
+  assert.equal(matches.length, 0);
+});
+
 test('collectOperatorsInRect finds operator inside target bbox', () => {
   const content = 'BT 72 700 Td /F1 24 Tf (Hello) Tj ET';
   const operators = parsePdfTextOperators(content);
@@ -213,6 +249,53 @@ test('estimateOperatorWidthPt counts full-width scripts as one em and Latin as h
   assert.equal(estimateOperatorWidthPt(latin), 10);
   assert.equal(estimateOperatorWidthPt(cjk), 30);
   assert.equal(estimateOperatorWidthPt({ ...latin, fontSize: undefined }), 0);
+});
+
+test('estimateOperatorWidthPt uses real glyph widths for two-byte Identity-H text', () => {
+  const [operator] = parsePdfTextOperators('BT 72 700 Td /FNT0 10 Tf <005300480050> Tj ET');
+  assert.ok(operator);
+  const widths = {
+    twoByte: true,
+    widths: new Map([
+      [0x53, 600],
+      [0x48, 400],
+      [0x50, 500],
+    ]),
+    defaultWidth: 1000,
+  };
+  // Three glyphs, not six bytes: 1500/1000 em at 10 pt.
+  assert.equal(estimateOperatorWidthPt(operator, widths), 15);
+});
+
+test('collectOperatorsInRect keeps a two-byte word that ends before the rect', () => {
+  // Eight glyphs of Identity-H text at 10 pt, real width 40 pt: the old byte-counting estimate
+  // claimed 80 pt and swallowed the whole word into a rect starting 76 pt away.
+  const content = 'BT 400 700 Td /FNT0 10 Tf <00530048005000530048005000530048> Tj ET';
+  const operators = parsePdfTextOperators(content);
+  const widths = new Map([['FNT0', {
+    twoByte: true,
+    widths: new Map<number, number>(),
+    defaultWidth: 500,
+  }]]);
+  const decodedByStream = [{ index: 0, content, operators }];
+
+  const far = collectOperatorsInRect({
+    decodedByStream,
+    pageWidth: 612,
+    pageHeight: 792,
+    rect: { x: 0.777, y: 0.1, w: 0.05, h: 0.03 },
+    fontWidthsByResource: widths,
+  });
+  assert.equal(far.length, 0);
+
+  const overlapping = collectOperatorsInRect({
+    decodedByStream,
+    pageWidth: 612,
+    pageHeight: 792,
+    rect: { x: 0.7, y: 0.1, w: 0.05, h: 0.03 },
+    fontWidthsByResource: widths,
+  });
+  assert.equal(overlapping.length, 1);
 });
 
 test('a whole line drawn as one Tj is found when the rect starts inside it', () => {
