@@ -2,6 +2,44 @@
 
 Last updated: 2026-11-28
 
+## Сессия 2026-11-28 (26) — платформенный контекст разрезан: цикл из 20 модулей снят
+
+Фаундер прислал разбор: 20 циклов вокруг `src/app/react/platform-context.tsx` (bootstrap →
+create-platform → register-tools с eager `import.meta.glob('../../plugins/**/definition.ts')` →
+`plugins/<tool>/definition.ts` → `ui/index.tsx` → platform-context → bootstrap; вторая половина — через
+`worker-entrypoint.ts`).
+
+Проверил сам: один SCC из 20 модулей, 11 из 18 plugin UI статически достигают `platform/bootstrap.ts` —
+сходится с разбором. Причина — один файл совмещал три роли: leaf-контекст (`usePlatform`, 23 потребителя),
+composition root (`bootstrapPlatform('browser-worker')` в `useMemo`) и 115 строк Playwright-инструментации
+(`__LOCALPDF_V6_TEST_API`, к ней привязаны 13 спеков).
+
+Разрез по ролям:
+- `src/app/react/platform-context.tsx` — только контекст + `usePlatform` + `PlatformProvider({ value, children })`,
+  bootstrap больше не вызывает; `PlatformBootstrap` импортируется как `import type` и стирается.
+- `src/app/react/platform-bootstrap.tsx` (новый) — `BootstrapPlatformProvider`: bootstrap в `useMemo`,
+  эффекты (billing init, session-событие, установка test API); монтируется в `studio-platform-shell.tsx:38`.
+- `src/app/react/platform-test-api.ts` (новый) — весь `__LOCALPDF_V6_TEST_API` вместе с подменой
+  `workerOrchestrator.dispatch`; установка под прежним гейтом `import.meta.env.DEV || window.__PLAYWRIGHT_TEST__`,
+  возвращает cleanup для эффекта.
+
+Проверка графа собственным скриптом (Tarjan по статическим импортам + eager glob + динамическим `import()`):
+до правки — 1 SCC из 20 модулей с `platform/bootstrap.ts`, 11 plugin UI достигают bootstrap; после —
+0 циклических SCC, 0 plugin UI достигают bootstrap.
+
+Гейт: `npm test` 620/620, `npm run build` exit 0 (1 мин 6 с), `audit:workerization:strict` exit 0
+(`main-thread-forbidden: 0`), eslint по изменённым файлам — 0 ошибок, e2e `download-exit` 4 passed +
+`studio-privacy-audit` 1 passed (5 passed за 31.5 с) — то есть `__LOCALPDF_V6_TEST_API` после переноса работает.
+
+Найдено попутно, не регрессия (проверено на baseline-сборке HEAD в отдельном worktree):
+- `e2e/toast-dedupe.spec.ts` падает «Test API is unavailable» и до правки: спек не выставляет
+  `__PLAYWRIGHT_TEST__`, а API в прод-сборке под гейтом. Нужно либо `addInitScript`, либо отдельный режим.
+- `npm run lint` даёт 65 errors (exit 1) и на HEAD, и после правки — те же 65, новых нет.
+
+Публичный интерфейс: `usePlatform` не менялся; `PlatformProvider` теперь требует `value` (единственный
+потребитель — shell), `BootstrapPlatformProvider` — новая точка монтирования. Changelog не трогал: для
+пользователя ничего не изменилось. Коммит: `519da4b`.
+
 ## Сессия 2026-11-28 (25) — чистка файла: cover после flatten, один rect за проход
 
 Фаундер проверил Privacy Check на своих файлах и увидел: «на одном из листов замазал черным, на другом
