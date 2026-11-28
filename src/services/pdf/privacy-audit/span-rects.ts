@@ -48,7 +48,11 @@ export function buildSpanTextIndex(spans: readonly PdfTextLayerSpan[]): SpanText
         text += '\n';
       } else {
         const gap = span.xRatio - (previous.xRatio + previous.widthRatio);
-        if (gap > 0.01) {
+        // A space is roughly a quarter of the font size wide. The old flat 0.01 threshold swallowed
+        // spaces in 8-11pt body text (a real space is 0.004-0.008 of the page width) and glued words
+        // together, which broke keyword-anchored detection on scanned paperwork.
+        const spaceThreshold = Math.max(0.0015, previous.fontSizeRatio * 0.2);
+        if (gap > spaceThreshold) {
           text += ' ';
         }
       }

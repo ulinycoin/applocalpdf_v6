@@ -103,7 +103,10 @@ function findDocumentIds(text: string): PrivacyMatch[] {
       if (value.replace(/[^A-Z0-9]/gi, '').length < 7) {
         continue;
       }
-      if (!/\d/.test(value)) {
+      // A keyword can be followed by glued body text: "Administratīvāsatbildībaslikums41.pants"
+      // used to pass as a document number. Real document numbers always carry digits; a token with
+      // only a stray digit or two is prose.
+      if ((value.match(/\d/gu) ?? []).length < 3) {
         continue;
       }
       if (DATE_LIKE.test(value) || DATE_PREFIX.test(value)) {

@@ -90,7 +90,7 @@ test('rectsForMatches maps offsets inside one span proportionally', () => {
 });
 
 test('rectsForMatches splits a match that crosses two spans on the same line', () => {
-  const spans = [span('contact a.b@example', 0.05, 0.1, 0.3), span('.com now', 0.355, 0.1, 0.1)];
+  const spans = [span('contact a.b@example', 0.05, 0.1, 0.3), span('.com now', 0.35, 0.1, 0.1)];
   const index = buildSpanTextIndex(spans);
   const matches = detectPrivacyMatches(index.text);
 
@@ -108,6 +108,23 @@ test('a span break on a new line does not glue half an address to the next line'
   const index = buildSpanTextIndex(spans);
 
   assert.equal(detectPrivacyMatches(index.text).length, 0);
+});
+
+test('a body-text space between word spans becomes a space, not a glue', () => {
+  const spans = [span('personas', 0.14, 0.5, 0.05, 0.0131), span('kods', 0.198, 0.5, 0.03, 0.0131)];
+  const index = buildSpanTextIndex(spans);
+
+  assert.equal(index.text, 'personas kods');
+  assert.deepEqual(
+    detectPrivacyMatches(index.text).map((match) => [match.kind, match.value]),
+    [],
+  );
+});
+
+test('glued prose after a keyword is not reported as a document number', () => {
+  const matches = detectPrivacyMatches('personas kods\nAdministratīvāsatbildībaslikums41.pants.');
+
+  assert.deepEqual(matches.filter((match) => match.kind === 'document-id'), []);
 });
 
 test('spans far apart on one line are separated by a space, not glued together', () => {
