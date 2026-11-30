@@ -56,7 +56,7 @@ deskew добавляем, отдельную нормировку размер�
 (сам оценщик 12–62 мс в Node). Выход — JPEG q0.85, поэтому на маленьких чистых входах байты растут
 (clean two-column 171 320 → 226 367).
 
-Changelog: «OCR reads a tilted phone photo of a page» (2026-12-01). Коммит локальный, пуша нет.
+Changelog: «OCR reads a tilted phone photo of a page» (2026-12-01). Коммит `bfa034c`, запушен вместе с `b170d7f` (`e0ea6d6..bfa034c`); прод отдаёт бандл `index-fifL9ka7.js`, запись в changelog живая, OCR фото фактуры с наклоном 6° в `/app/ocr-pdf` распознал «International Invoice» без ошибок страницы.
 
 
 ## Сессия 2026-11-30 (33) — OCR: первый замер качества (CER) и режим разметки страницы
