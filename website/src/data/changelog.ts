@@ -14,6 +14,18 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-01',
+    title: 'OCR reads a tilted phone photo of a page',
+    summary:
+      'OCR now straightens a page before reading it and stops erasing the grey detail the reader needs, so a photo taken at a slight angle no longer turns into noise.',
+    items: [
+      'Each page is checked for tilt before OCR and rotated back to level. A 2–7° lean is enough for the reader to lose the text: on the benchmark a 6° page went from 58.6% character errors to 5.5%, and an invoice from 57.5% to 6.3%.',
+      'The normal pass now keeps grey levels instead of flattening the page to pure black and white. Flattening turned a readable invoice into 97.9% errors because thin photo strokes break apart at the threshold; the retry pass, which only runs after a failed read, still thresholds and despeckles.',
+      'Contrast stretching only runs when the page actually has dark ink. On a sparse invoice the old stretch mapped paper to black, which was the same failure from the other side.',
+      'Fast mode is unchanged: it already skips preprocessing to keep the first quick pass quick.',
+    ],
+  },
+  {
     date: '2026-11-30',
     title: 'One click to copy the MCP install command',
     summary:

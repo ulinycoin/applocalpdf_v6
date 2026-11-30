@@ -41,7 +41,7 @@ REPO = Path(__file__).resolve().parent.parent
 WORK = REPO / ".tmp" / "ocr-bench"
 TESSDATA = WORK / "tessdata"
 RENDER_DPI = 200
-PSM_DEFAULT = 3  # what the product uses today: no PSM is passed at all
+PSM_DEFAULT = 6  # product default since the segmentation fix (was Tesseract 3)
 
 # ---------------------------------------------------------------- tessdata
 
@@ -219,6 +219,118 @@ def degrade(image: Image.Image, variant: str, out: Path) -> Path:
     return out
 
 
+
+# ---------------------------------------------------------------- preprocessing
+
+def _otsu_threshold(arr: np.ndarray) -> int:
+    hist = np.bincount(arr.ravel(), minlength=256).astype(np.float64)
+    total = hist.sum()
+    if total == 0:
+        return 127
+    sum_all = float((np.arange(256) * hist).sum())
+    sum_b = 0.0
+    weight_b = 0.0
+    best_t, best_var = 127, -1.0
+    for t in range(256):
+        weight_b += hist[t]
+        if weight_b == 0:
+            continue
+        weight_f = total - weight_b
+        if weight_f == 0:
+            break
+        sum_b += t * hist[t]
+        mean_b = sum_b / weight_b
+        mean_f = (sum_all - sum_b) / weight_f
+        var = weight_b * weight_f * (mean_b - mean_f) ** 2
+        if var > best_var:
+            best_var, best_t = var, t
+    return int(best_t)
+
+
+def _ink_mask(img: Image.Image, max_side: int) -> np.ndarray:
+    g = img.convert("L")
+    if max(g.size) > max_side:
+        scale = max_side / max(g.size)
+        g = g.resize((max(1, int(g.width * scale)), max(1, int(g.height * scale))), Image.LANCZOS)
+    arr = np.asarray(g, dtype=np.uint8)
+    return arr < _otsu_threshold(arr)
+
+
+def estimate_skew_deg(img: Image.Image, max_angle: float = 8.0, step: float = 0.5) -> float:
+    """Angle (degrees, PIL convention) that straightens the text, via projection sharpness."""
+    mask = _ink_mask(img, 800)
+    canvas = Image.fromarray((mask * 255).astype(np.uint8))
+    best_a, best_score = 0.0, -1.0
+    for a in np.arange(-max_angle, max_angle + 1e-9, step):
+        rot = canvas.rotate(float(a), resample=Image.BILINEAR, fillcolor=0, expand=False)
+        rows = (np.asarray(rot) > 127).sum(axis=1).astype(np.float64)
+        score = float((rows * rows).sum())
+        if score > best_score:
+            best_score, best_a = score, float(a)
+    # refine around the coarse winner
+    for a in np.arange(best_a - step, best_a + step + 1e-9, step / 5):
+        rot = canvas.rotate(float(a), resample=Image.BILINEAR, fillcolor=0, expand=False)
+        rows = (np.asarray(rot) > 127).sum(axis=1).astype(np.float64)
+        score = float((rows * rows).sum())
+        if score > best_score:
+            best_score, best_a = score, float(a)
+    return best_a
+
+
+def deskew(img: Image.Image, min_angle: float = 0.4) -> tuple[Image.Image, float]:
+    angle = estimate_skew_deg(img)
+    if abs(angle) < min_angle:
+        return img, 0.0
+    return img.rotate(angle, expand=True, resample=Image.BICUBIC, fillcolor=(255, 255, 255)), angle
+
+
+def median_line_height(img: Image.Image) -> float | None:
+    mask = _ink_mask(img, 1600)
+    rows = mask.sum(axis=1)
+    if rows.max() == 0:
+        return None
+    threshold = max(2, int(0.01 * mask.shape[1]))
+    heights: list[int] = []
+    start: int | None = None
+    for i, on in enumerate(rows > threshold):
+        if on and start is None:
+            start = i
+        elif not on and start is not None:
+            h = i - start
+            if 4 <= h <= 0.35 * mask.shape[0]:
+                heights.append(h)
+            start = None
+    if start is not None:
+        heights.append(len(rows) - start)
+    return float(np.median(heights)) if heights else None
+
+
+def normalize_size(img: Image.Image, target_line: float = 30.0) -> tuple[Image.Image, float]:
+    """Upscale so the median text-line height is near Tesseract's comfort zone."""
+    h = median_line_height(img)
+    if not h:
+        return img, 1.0
+    factor = max(1.0, min(3.0, target_line / h))
+    if factor <= 1.05:
+        return img, 1.0
+    return img.resize((int(img.width * factor), int(img.height * factor)), Image.LANCZOS), factor
+
+
+def preprocess(image_path: Path, out_dir: Path, do_deskew: bool, do_normalize: bool, target_line: float = 30.0) -> tuple[Path, float, float]:
+    img = Image.open(image_path).convert("RGB")
+    angle = 0.0
+    factor = 1.0
+    if do_deskew:
+        img, angle = deskew(img)
+    if do_normalize:
+        img, factor = normalize_size(img, target_line=target_line)
+    if not do_deskew and not do_normalize:
+        return image_path, 0.0, 1.0
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / (image_path.stem + ".png")
+    img.save(out)
+    return out, angle, factor
+
 # ---------------------------------------------------------------- OCR + metrics
 
 
@@ -302,7 +414,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--variant", action="append", help="clean|photo|harsh (default: all)")
     ap.add_argument("--lang", action="append", help="eng|deu|jpn (default: all in corpus)")
-    ap.add_argument("--psm", type=int, action="append", help="PSM to test (default: 3)")
+    ap.add_argument("--psm", type=int, action="append", help=f"PSM to test (default: {PSM_DEFAULT})")
+    ap.add_argument("--deskew", action="store_true", help="estimate and remove rotation before OCR")
+    ap.add_argument("--normalize-size", action="store_true", help="upscale small text to a target line height")
+    ap.add_argument("--target-line", type=float, default=30.0, help="target median line height in px (default: 30)")
     ap.add_argument("--json", default=str(WORK / "results.json"))
     args = ap.parse_args()
 
@@ -321,7 +436,8 @@ def main() -> int:
         for variant in variants:
             imgs = [degrade(p, variant, WORK / "degraded" / doc["id"] / f"p{i}") for i, p in enumerate(pages)]
             for psm in psms:
-                texts = [run_tesseract(img, doc["lang"], psm) for img in imgs]
+                prepared = [preprocess(p, WORK / "pre" / doc["id"] / f"{variant}-p{i}", args.deskew, args.normalize_size, args.target_line)[0] for i, p in enumerate(imgs)]
+                texts = [run_tesseract(img, doc["lang"], psm) for img in prepared]
                 hyp = normalize("\n".join(texts), doc["lang"])
                 ref = normalize(doc["truth"], doc["lang"])
                 dist, span = edit_distance(ref, hyp)
