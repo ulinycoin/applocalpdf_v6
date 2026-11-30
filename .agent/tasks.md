@@ -1,6 +1,36 @@
 # Active Tasks
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
+
+## Сессия 2026-11-30 (32) — MCP: Copy-кнопки, `mcp_install_intent`, выпуск 0.1.5/0.1.6
+
+По заявке Аналитика: сделать интерес к установке MCP-сервера видимым, добавить Copy-кнопки
+и выпустить пакет с исправлениями из ревью.
+
+Итоги:
+- Страница `/pdf-mcp-server`: реальные кнопки Copy у `claude mcp add …` и JSON-блока
+  (`website/src/pages/pdf-mcp-server.astro`, буфер с fallback на textarea), событие
+  `mcp_install_intent` (`surface`, `action` copy_command/npm_click/docs_click, `command` для copy),
+  без содержимого файлов и путей; `website/src/data/changelog.ts:18`.
+- Коммит `9b7eea5` запушен; прод проверен в Chrome: кнопки 56×32, `Copied` → `Copy` через 1.5 с,
+  буфер — точная команда (46 символов) и JSON (110), ошибок страницы нет; единственная консольная
+  ошибка — давний CSP-блок Cloudflare Insights, воспроизводится и на `/changelog`.
+- Пакет `localpdf-mcp@0.1.5`: локальный счётчик `~/.localpdf-mcp/usage.jsonl` + `usage`-команда,
+  без сети (commit `82c63e9`); `test:all`, `test:offline` 12/12 с deny-net; опубликован в npm.
+  В MCP Registry 0.1.5 не публиковался — следующая публикация сразу 0.1.6.
+- Пакет `localpdf-mcp@0.1.6`: русский OCR — встроенный сабсет Roboto (Latin/Cyrillic/Greek,
+  Apache 2.0) через `@pdf-lib/fontkit`, строки в непокрытых письменностях пропускаются и считаются
+  в `lines_skipped`; `replaceText` по-прежнему Helvetica (overlay-ограничение, задокументировано).
+  Версии синхронизированы (`package.json`, `server.json` ×2, README), новые `test:ocr` (44 символа,
+  confidence 96) и `test:manifest` (ловит рассинхрон версий). README: статус 0.1.6, описание
+  сабсета, плашка mcprush (`security A, low access, no sign-in`).
+- Коммиты `2888660` и `924f18a` запушены в `ulinycoin/localpdf-mcp`; npm 0.1.6 опубликован;
+  Registry workflow `46478967951` — success, latest-эндпоинт отдаёт 0.1.6 (`isLatest: true`).
+- Проверка после публикации: установка 0.1.6 с чистым кешем + `localpdf-mcp usage` — работает;
+  `npx -y localpdf-mcp@0.1.6` тоже. По пути исправлены права локального кеша npm (каталоги без
+  `x` после публикации с `umask 177`) через `chmod -R u+rwX ~/.npm`.
+- Хвост: листинг mcprush отдаёт Cloudflare-403 ботам (badge-SVG — 200); тестовый PostHog-стенд
+  записал 22 ботовых события в прод-проект 110788 — Аналитик их фильтрует, лучше отдельный dev-key.
 
 ## Сессия 2026-11-29 (31) — проверки перед пушем: release:check, billing, мобильная панель Privacy Check
 
