@@ -17,11 +17,32 @@ export interface OcrResult {
   pdfBytes?: Uint8Array;
 }
 
+/**
+ * Page segmentation mode. Measured on `.tmp/ocr-bench` (8 documents, three
+ * degradation levels, 200 dpi): the engine used to run on Tesseract's default 3
+ * (auto page segmentation), which silently dropped whole fragments — the
+ * two-column fixture lost every "line N" label (CER 43.5%), Japanese clean pages
+ * averaged 27.5% CER. Single uniform block (6) gives 2.8% / 2.3% on the same
+ * corpus and is never worse than 4 in the degraded variants, so it is the default.
+ */
+export const OCR_PSM = {
+  /** One column of text of variable sizes — receipts, letters with a header. */
+  SINGLE_COLUMN: 4,
+  /** One uniform block of text — the default for a normal document page. */
+  SINGLE_BLOCK: 6,
+  /** Sparse text, no assumed order — labels scattered over a form. */
+  SPARSE_TEXT: 11,
+} as const;
+
+export const DEFAULT_OCR_PSM: number = OCR_PSM.SINGLE_BLOCK;
+
 export interface OcrRecognizeOptions {
   language?: string;
   detectLanguage?: boolean;
   /** Ask for Tesseract's single-page searchable PDF alongside the text. */
   withPdf?: boolean;
+  /** Page segmentation mode; see OCR_PSM. Defaults to DEFAULT_OCR_PSM. */
+  psm?: number;
 }
 
 export interface OcrWord {
@@ -72,10 +93,11 @@ interface TesseractWorker {
     oem?: number,
     config?: any,
   ): Promise<any>;
+  setParameters(params: Record<string, unknown>): Promise<unknown>;
   terminate(): Promise<any>;
 }
 
-interface TesseractModule {
+export interface TesseractModule {
   createWorker(
     langs?: string,
     oem?: number,
@@ -182,32 +204,39 @@ function normalizeWords(words: TesseractWord[] | undefined): OcrWord[] {
 class TesseractOcrEngine implements OcrEngine {
   private worker: TesseractWorker | null = null;
   private currentLanguage: string | null = null;
+  private currentPsm: number | null = null;
 
   constructor(private readonly tesseract: TesseractModule) { }
 
-  private async getWorker(language: string): Promise<TesseractWorker> {
+  private async getWorker(language: string, psm: number): Promise<TesseractWorker> {
     if (this.worker) {
       if (this.currentLanguage !== language) {
         await this.worker.reinitialize(language, 1);
         this.currentLanguage = language;
+        // reinitialize replaces the worker's parameter set, so PSM has to be re-applied
+        this.currentPsm = null;
       }
-      return this.worker;
+    } else {
+      this.worker = await this.tesseract.createWorker(language, 1, {
+        workerPath: TESSERACT_WORKER_PATH,
+        corePath: TESSERACT_CORE_PATH,
+        langPath: TESSERACT_LANG_PATH,
+        workerBlobURL: false,
+        cacheMethod: TESSERACT_CACHE_METHOD,
+      });
+      this.currentLanguage = language;
+      this.currentPsm = null;
     }
 
-    const worker = await this.tesseract.createWorker(language, 1, {
-      workerPath: TESSERACT_WORKER_PATH,
-      corePath: TESSERACT_CORE_PATH,
-      langPath: TESSERACT_LANG_PATH,
-      workerBlobURL: false,
-      cacheMethod: TESSERACT_CACHE_METHOD,
-    });
-    this.worker = worker;
-    this.currentLanguage = language;
-    return worker;
+    if (this.currentPsm !== psm) {
+      await this.worker.setParameters({ tessedit_pageseg_mode: String(psm) });
+      this.currentPsm = psm;
+    }
+    return this.worker;
   }
 
-  private async runRecognize(blob: Blob, language: string, withPdf: boolean): Promise<OcrResult> {
-    const worker = await this.getWorker(language);
+  private async runRecognize(blob: Blob, language: string, withPdf: boolean, psm: number): Promise<OcrResult> {
+    const worker = await this.getWorker(language, psm);
     const result = withPdf
       ? await worker.recognize(blob, { pdfTextOnly: true }, { pdf: true })
       : await worker.recognize(blob);
@@ -228,13 +257,14 @@ class TesseractOcrEngine implements OcrEngine {
     }
 
     const requestedLanguage = options.language?.trim() || 'eng';
+    const psm = options.psm ?? DEFAULT_OCR_PSM;
     const fallbackChain = buildLanguageFallbackChain(requestedLanguage);
     let lastLanguageError: unknown = null;
 
     for (let i = 0; i < fallbackChain.length; i += 1) {
       const candidateLanguage = fallbackChain[i]!;
       try {
-        const result = await this.runRecognize(blob, candidateLanguage, options.withPdf === true);
+        const result = await this.runRecognize(blob, candidateLanguage, options.withPdf === true, psm);
         if (options.detectLanguage) {
           result.detectedLanguage = detectDocumentLanguage(result.text);
         }
@@ -265,8 +295,14 @@ class TesseractOcrEngine implements OcrEngine {
       await this.worker.terminate();
       this.worker = null;
       this.currentLanguage = null;
+      this.currentPsm = null;
     }
   }
+}
+
+/** Test seam: build an engine around an already-resolved tesseract module. */
+export function createOcrEngineFrom(module: TesseractModule): OcrEngine {
+  return new TesseractOcrEngine(module);
 }
 
 export async function createOcrEngine(): Promise<OcrEngine> {
@@ -275,7 +311,7 @@ export async function createOcrEngine(): Promise<OcrEngine> {
     if (typeof mod.createWorker !== 'function') {
       return new FallbackOcrEngine();
     }
-    return new TesseractOcrEngine(mod as unknown as TesseractModule);
+    return createOcrEngineFrom(mod as unknown as TesseractModule);
   } catch {
     return new FallbackOcrEngine();
   }

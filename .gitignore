@@ -72,3 +72,4 @@ public/fonts/tinos-*.woff
 public/fonts/cousine-*.woff
 public/fonts/carlito-*.woff
 public/fonts/caladea-*.woff
+scripts/__pycache__/

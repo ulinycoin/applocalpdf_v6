@@ -1,5 +1,5 @@
 import type { IFileSystem, ToolLogicFunction, ToolProgressDetail } from '../../../core/types/contracts';
-import { createOcrEngine, type OcrWord } from '../../../services/ocr/ocr-engine';
+import { createOcrEngine, OCR_PSM, type OcrWord } from '../../../services/ocr/ocr-engine';
 import { OcrPipelineError } from '../../../services/ocr/ocr-errors';
 import { buildFontSupportProfile } from '../../../services/ocr/font-profile';
 import {
@@ -28,6 +28,8 @@ interface OcrRunOptions {
   mode: OcrMode;
   preserveFormatting: boolean;
   detectTables: boolean;
+  /** Page segmentation override; engine default is OCR_PSM.SINGLE_BLOCK. */
+  psm?: number;
 }
 
 interface PageAnalysis {
@@ -120,7 +122,13 @@ function parseOptions(input: Record<string, unknown> | undefined): OcrRunOptions
   const mode = input?.mode === 'fast' ? 'fast' : 'accurate';
   const preserveFormatting = input?.preserveFormatting !== false;
   const detectTables = input?.detectTables === true;
-  return { languageMode, language, outputFormat, mode, preserveFormatting, detectTables };
+  // Only the modes the bench actually covers are accepted; anything else falls back
+  // to the engine default so a typo in the call site cannot silently change quality.
+  const rawPsm = Number(input?.psm);
+  const psm = Object.values(OCR_PSM).includes(rawPsm as (typeof OCR_PSM)[keyof typeof OCR_PSM])
+    ? rawPsm
+    : undefined;
+  return { languageMode, language, outputFormat, mode, preserveFormatting, detectTables, psm };
 }
 
 function analyzePages(results: Array<{ text: string; words: OcrWord[] }>, options: OcrRunOptions): PageAnalysis[] {
@@ -194,6 +202,7 @@ export const run: ToolLogicFunction = async ({ inputIds, options: runOptions, fs
         language,
         detectLanguage: true,
         withPdf: wantSearchablePdf,
+        psm: options.psm,
       });
       return {
         text: recognized.text,

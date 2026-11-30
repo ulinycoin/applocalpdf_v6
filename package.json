@@ -20,6 +20,7 @@
     "build:all": "node build-vercel.mjs",
     "build:vercel": "node build-vercel.mjs",
     "billing:preflight": "node scripts/billing-preflight.mjs",
+    "bench:ocr": "python3 scripts/ocr-cer-bench.py",
     "release:check": "npm test && npm run build && npm run build:all && npm run billing:preflight && npm run audit:workerization:strict && npm run audit:seo",
     "release:check:fast": "npm test && npm run build && npm run billing:preflight",
     "test": "node --import tsx --test src/**/*.test.ts src/*.test.ts test/**/*.test.ts",
