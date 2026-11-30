@@ -14,6 +14,19 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-11-30',
+    title: 'One click to copy the MCP install command',
+    summary:
+      'The PDF MCP server page now has Copy buttons next to the install command and the JSON config, so an agent setup does not start with a hand-selected line.',
+    items: [
+      'Each command block has a Copy button: one for "claude mcp add localpdf -- npx -y localpdf-mcp" and one for the JSON mcpServers config.',
+      'The button shows "Copied" for a moment and then returns, with no alert.',
+      'It works on a phone and from the keyboard, and the code block itself is unchanged.',
+      'A click records the same install-intent signal as copying the text by hand, so install interest is visible without reading anything from the clipboard.',
+    ],
+    links: [{ label: 'PDF MCP server', href: '/pdf-mcp-server' }],
+  },
+  {
     date: '2026-11-28',
     title: 'A cleaned file keeps the words around each match',
     summary:

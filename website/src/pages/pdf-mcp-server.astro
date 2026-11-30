@@ -84,8 +84,8 @@ const schema = [
         telemetry, no network requests, and no document bytes in the tool result.
       </p>
       <div class="cta-row">
-        <a class="btn-primary" href={npmUrl} rel="noopener">Install from npm</a>
-        <a class="btn-secondary" href={repoUrl} rel="noopener">Source on GitHub</a>
+        <a class="btn-primary" href={npmUrl} rel="noopener" data-mcp-action="npm_click">Install from npm</a>
+        <a class="btn-secondary" href={repoUrl} rel="noopener" data-mcp-action="docs_click">Source on GitHub</a>
       </div>
       <div class="hero-trust">
         <span class="tag">MIT licensed</span>
@@ -99,9 +99,25 @@ const schema = [
       <p class="section-intro">
         Node 22 or newer. The client starts the server over stdio, so there is nothing to host.
       </p>
-      <pre><code>claude mcp add localpdf -- npx -y localpdf-mcp</code></pre>
+      <div class="code-block">
+        <pre><code>claude mcp add localpdf -- npx -y localpdf-mcp</code></pre>
+        <button
+          type="button"
+          class="code-copy"
+          data-copy-command="claude_mcp_add"
+          aria-label="Copy the install command"
+        >Copy</button>
+      </div>
       <p class="section-intro">Any JSON-config client uses the same command:</p>
-      <pre><code>{jsonConfig}</code></pre>
+      <div class="code-block">
+        <pre><code>{jsonConfig}</code></pre>
+        <button
+          type="button"
+          class="code-copy"
+          data-copy-command="npx"
+          aria-label="Copy the JSON configuration"
+        >Copy</button>
+      </div>
       <p class="section-intro">
         OCR is an optional extra: <code>npm i tesseract.js @tesseract.js-data/eng @napi-rs/canvas</code>.
         Without it the other six tools still work, and <code>pdf_ocr</code> returns a clear
@@ -203,6 +219,99 @@ sandbox-exec -p '(version 1)(allow default)(deny network*)' node test/smoke.mjs<
   </div>
 </MarketingLayout>
 
+<script is:inline>
+  (function () {
+    var surface = 'pdf-mcp-server';
+
+    function send(action, command) {
+      if (!window.posthog || typeof window.posthog.capture !== 'function') return;
+      var props = { surface: surface, action: action };
+      if (command) props.command = command;
+      try {
+        // send_instantly flushes before the page unloads on a link click.
+        window.posthog.capture('mcp_install_intent', props, { send_instantly: true });
+      } catch (error) {
+        // Analytics must never block the install path or a navigation.
+      }
+    }
+
+    function commandForCopy(text) {
+      if (text.indexOf('claude mcp add') !== -1) return 'claude_mcp_add';
+      if (text.indexOf('"mcpServers"') !== -1 || text.indexOf('npx -y localpdf-mcp') !== -1) return 'npx';
+      return null;
+    }
+
+    var suppressCopyUntil = 0;
+
+    function copyWithFallback(text, done) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          fallbackCopy(text, done);
+        });
+        return;
+      }
+      fallbackCopy(text, done);
+    }
+
+    function fallbackCopy(text, done) {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '-1000px';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      var copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (error) {
+        copied = false;
+      }
+      document.body.removeChild(area);
+      if (copied) done();
+    }
+
+    document.addEventListener('copy', function () {
+      if (Date.now() < suppressCopyUntil) return;
+      var selection = window.getSelection && window.getSelection();
+      if (!selection || selection.isCollapsed) return;
+      var node = selection.anchorNode;
+      var element = node && (node.nodeType === 1 ? node : node.parentElement);
+      var pre = element && element.closest ? element.closest('pre') : null;
+      if (!pre) return;
+      var command = commandForCopy(selection.toString());
+      if (command) send('copy_command', command);
+    });
+
+    document.addEventListener('click', function (event) {
+      var target = event.target;
+      var button = target && target.closest ? target.closest('.code-copy') : null;
+      if (!button) return;
+      var block = button.closest('.code-block');
+      var code = block && block.querySelector('pre code');
+      if (!code) return;
+      var label = button.textContent;
+      suppressCopyUntil = Date.now() + 400;
+      // The intent fires on the click itself, even if the clipboard is blocked.
+      send('copy_command', button.getAttribute('data-copy-command'));
+      copyWithFallback(code.textContent, function () {
+        button.textContent = 'Copied';
+        window.setTimeout(function () {
+          button.textContent = label;
+        }, 1500);
+      });
+    });
+
+    document.addEventListener('click', function (event) {
+      var target = event.target;
+      var link = target && target.closest ? target.closest('[data-mcp-action]') : null;
+      if (!link) return;
+      send(link.getAttribute('data-mcp-action'));
+    }, true);
+  })();
+</script>
+
 <style>
   .hero-shell h1 {
     font-size: clamp(2.4rem, 4.2vw, 4rem);
@@ -240,6 +349,35 @@ sandbox-exec -p '(version 1)(allow default)(deny network*)' node test/smoke.mjs<
     background: none;
     color: inherit;
     padding: 0;
+  }
+  .code-block {
+    position: relative;
+  }
+  .code-block pre {
+    padding-right: 92px;
+  }
+  .code-copy {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    min-height: 32px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(238, 243, 241, 0.34);
+    background: rgba(238, 243, 241, 0.12);
+    color: #eef3f1;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+  .code-copy:hover {
+    background: rgba(238, 243, 241, 0.22);
+  }
+  .code-copy:focus-visible {
+    outline: 2px solid #9fd7bd;
+    outline-offset: 2px;
   }
   .tool-table {
     display: grid;
