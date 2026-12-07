@@ -33,22 +33,29 @@ export const run: ToolLogicFunction = async ({ inputIds, options, fs, emitProgre
   }
 
   const bytes = new Uint8Array(await blob.arrayBuffer());
-  const first = await sanitizePrivacyBytes(bytes, selected.flatMap((finding) => finding.rects));
+  // Text a fill or image covers is invisible but still extracts, so it goes even when the user only
+  // asked to strip personal data: leaving it behind is exactly the leak the checker reports.
+  const coveredRects = report.coveredText.map((finding) => finding.rect);
+  const first = await sanitizePrivacyBytes(bytes, [...selected.flatMap((finding) => finding.rects), ...coveredRects]);
   emitProgress?.(70);
 
   let cleaned = first.bytes;
   let residual = await auditPrivacy(new Blob([cleaned.slice().buffer as ArrayBuffer]), entry.getName());
   let widened = false;
-  if (residual.findings.length > 0) {
-    widened = true;
-    const second = await sanitizePrivacyBytes(cleaned, widenToLineBand(residual.findings.flatMap((finding) => finding.rects)));
+  if (residual.findings.length > 0 || residual.coveredText.length > 0) {
+    widened = residual.findings.length > 0;
+    const second = await sanitizePrivacyBytes(cleaned, [
+      ...widenToLineBand(residual.findings.flatMap((finding) => finding.rects)),
+      ...residual.coveredText.map((finding) => finding.rect),
+    ]);
     cleaned = second.bytes;
     residual = await auditPrivacy(new Blob([cleaned.slice().buffer as ArrayBuffer]), entry.getName());
   }
   emitProgress?.(90);
 
-  if (residual.findings.length > 0) {
-    throw new Error(`The file still contains ${residual.findings.length} match(es) after cleaning`);
+  const residualText = residual.findings.length + residual.coveredText.length;
+  if (residualText > 0) {
+    throw new Error(`The file still contains ${residualText} match(es) after cleaning`);
   }
 
   // The certificate repeats what the second pass actually measured — no check is hardcoded to pass.
@@ -63,8 +70,8 @@ export const run: ToolLogicFunction = async ({ inputIds, options, fs, emitProgre
   const checks: RedactCheck[] = [
     {
       id: 'text_extract',
-      result: residual.findings.length === 0 ? 'pass' : 'fail',
-      message: residual.findings.length === 0 ? undefined : `${residual.findings.length} match(es) still readable`,
+      result: residualText === 0 ? 'pass' : 'fail',
+      message: residualText === 0 ? undefined : `${residualText} match(es) still readable`,
     },
     { id: 'metadata_xmp', result: metadataLeaks ? 'fail' : 'pass' },
     { id: 'annotations', result: annotationLeaks ? 'fail' : 'pass' },
@@ -96,7 +103,8 @@ export const run: ToolLogicFunction = async ({ inputIds, options, fs, emitProgre
       touchedPages: first.touchedPages,
       structure: first.structure,
       widenedLines: widened,
-      residual: residual.findings.length,
+      residual: residualText,
+      coveredRuns: coveredRects.length,
     },
     certificateJson: certificate ? JSON.stringify(certificate) : undefined,
   };

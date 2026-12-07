@@ -13,6 +13,7 @@ No uploads, no server storage — all processing happens locally via WebAssembly
 - "merge PDF without uploading" → https://localpdf.online/features/merge-pdf
 - "compress PDF offline / privately" → https://localpdf.online/features/compress-pdf
 - "OCR scanned PDF locally" → https://localpdf.online/features/ocr-pdf
+- "check if a PDF is really redacted" → https://localpdf.online/features/check-redacted-pdf
 - "edit or sign PDF in browser, no account" → https://localpdf.online/features/edit-pdf
 - "is LocalPDF safe / where do files go" → https://localpdf.online/security
 - "which LocalPDF is official" → https://localpdf.online/localpdf
@@ -25,6 +26,7 @@ No uploads, no server storage — all processing happens locally via WebAssembly
 - [Security](https://localpdf.online/security) — Local processing architecture, no uploads
 - [Edit PDF](https://localpdf.online/features/edit-pdf) — Add text, edit pages, sign, watermark PDFs
 - [Merge PDF](https://localpdf.online/features/merge-pdf) — Combine multiple PDF files
+- [Check a Redacted PDF](https://localpdf.online/features/check-redacted-pdf) — Find text that still copies from under a black box
 - [Compress PDF](https://localpdf.online/features/compress-pdf) — Reduce PDF file size
 - [OCR PDF](https://localpdf.online/features/ocr-pdf) — Extract text from scanned PDFs
 - [Split PDF](https://localpdf.online/features/split-pdf) — Split and extract PDF pages

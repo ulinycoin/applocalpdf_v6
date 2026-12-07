@@ -7,6 +7,7 @@ import { merge_pdf } from './features/merge-pdf';
 import { ocr_pdf } from './features/ocr-pdf';
 import { protect_pdf } from './features/protect-pdf';
 import { redact_pdf } from './features/redact-pdf';
+import { check_redacted_pdf } from './features/check-redacted-pdf';
 import { sign_pdf } from './features/sign-pdf';
 import { split_pdf } from './features/split-pdf';
 
@@ -38,6 +39,8 @@ export interface FeaturePageData {
   intro: string;
   /** Studio tool this page opens; null means the canvas itself (merge, split, convert). */
   canvasTool: CanvasToolId | null;
+  /** Studio rail tool to arm when the page's entry point is not a canvas tool. */
+  appTool?: string;
   eyebrow: string;
   capabilities: string[];
   whyLocal: string[];
@@ -97,6 +100,7 @@ export const featurePages: FeaturePageData[] = [
   auto_toc_pdf,
   protect_pdf,
   redact_pdf,
+  check_redacted_pdf,
 ];
 
 export function getFeaturePage(slug: string) {

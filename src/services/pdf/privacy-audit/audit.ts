@@ -2,6 +2,8 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFString } from
 import { extractPdfTextLayerSpans, type PdfTextLayerSpan } from '../pdf-text-layer-extractor';
 import { detectPrivacyMatches, type PrivacyFindingKind } from './detectors';
 import { buildSpanTextIndex, rectsForMatches, type PrivacyRedactionRect } from './span-rects';
+import { countIncrementalUpdates, imageResourceNames, pageContent } from '../redaction-check/audit';
+import { findCoveredTextRuns } from '../redaction-check/shadow-text';
 
 export const PRIVACY_AUDIT_VERSION = 'privacy-audit/v1';
 
@@ -22,6 +24,16 @@ export interface PrivacyStructureReport {
   encrypted: boolean;
 }
 
+/** Text a later fill or image covers: the classic "black box, text still extracts" leak. */
+export interface CoveredTextFinding {
+  page: number;
+  kind: 'fill' | 'image';
+  text: string;
+  color?: string;
+  /** Same normalized space the cleaner uses, so the finding can be removed. */
+  rect: PrivacyRedactionRect;
+}
+
 export interface PrivacyAuditReport {
   version: typeof PRIVACY_AUDIT_VERSION;
   fileName: string;
@@ -31,6 +43,9 @@ export interface PrivacyAuditReport {
   findings: PrivacyFinding[];
   counts: Record<PrivacyFindingKind, number>;
   structure: PrivacyStructureReport;
+  coveredText: CoveredTextFinding[];
+  /** 1 means a single revision; more means edits were appended on top of the original file. */
+  revisions: number;
 }
 
 const EMPTY_COUNTS: Record<PrivacyFindingKind, number> = {
@@ -170,6 +185,8 @@ export async function auditPrivacy(blob: Blob, fileName = 'document.pdf'): Promi
           formFields: 0,
           encrypted: true,
         },
+        coveredText: [],
+        revisions: 1,
       };
     }
     throw error;
@@ -201,6 +218,35 @@ export async function auditPrivacy(blob: Blob, fileName = 'document.pdf'): Promi
     }
   });
 
+  const coveredText: CoveredTextFinding[] = [];
+  for (let index = 0; index < pageCount; index += 1) {
+    const content = pageContent(doc, index);
+    if (!content) {
+      continue;
+    }
+    const page = doc.getPage(index);
+    const pageWidth = page.getWidth();
+    const pageHeight = page.getHeight();
+    for (const item of findCoveredTextRuns(content, { imageNames: imageResourceNames(doc, index) })) {
+      const top = pageHeight - (item.y + item.height);
+      coveredText.push({
+        page: index + 1,
+        kind: item.kind,
+        text: item.text.length > 160 ? `${item.text.slice(0, 157)}…` : item.text,
+        color: item.color,
+        rect: {
+          kind: 'confidential-mark',
+          value: item.text,
+          pageIndex: index + 1,
+          xRatio: Math.max(0, item.x / pageWidth),
+          yRatio: Math.max(0, top / pageHeight),
+          widthRatio: Math.min(1, item.width / pageWidth),
+          heightRatio: Math.min(1, item.height / pageHeight),
+        },
+      });
+    }
+  }
+
   return {
     version: PRIVACY_AUDIT_VERSION,
     fileName,
@@ -210,5 +256,7 @@ export async function auditPrivacy(blob: Blob, fileName = 'document.pdf'): Promi
     findings,
     counts,
     structure,
+    coveredText,
+    revisions: countIncrementalUpdates(bytes),
   };
 }

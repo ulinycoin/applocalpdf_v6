@@ -61,6 +61,13 @@ function structureRows(report: PrivacyAuditReport): Array<{ label: string; value
   if (structure.formFields > 0) {
     rows.push({ label: 'Form fields', value: `${structure.formFields} with values`, warn: true });
   }
+  if (report.revisions > 1) {
+    rows.push({
+      label: 'Revisions',
+      value: `${report.revisions} incremental saves — the earlier text can survive in older revisions`,
+      warn: true,
+    });
+  }
   return rows;
 }
 
@@ -214,6 +221,8 @@ export function StudioPrivacyAuditPanel({
 
   const rows = report ? structureRows(report) : [];
   const findingCount = report?.findings.length ?? 0;
+  const coveredCount = report?.coveredText.length ?? 0;
+  const attentionCount = findingCount + coveredCount;
   const selectedCount = report
     ? report.findings.filter((finding) => selected.has(finding.kind)).length
     : 0;
@@ -285,13 +294,15 @@ export function StudioPrivacyAuditPanel({
 
             {!isChecking && report && !result && (
               <>
-                <div className={`privacy-check-summary${findingCount === 0 ? ' is-clear' : ''}`}>
-                  <LinearIcon name={findingCount === 0 ? 'check' : 'lock'} size={16} />
+                <div className={`privacy-check-summary${attentionCount === 0 ? ' is-clear' : ''}`}>
+                  <LinearIcon name={attentionCount === 0 ? 'check' : 'lock'} size={16} />
                   <div>
                     <strong>
-                      {findingCount === 0
+                      {attentionCount === 0
                         ? 'Nothing personal found in the text'
-                        : `${findingCount} thing${findingCount === 1 ? '' : 's'} worth a look`}
+                        : findingCount === 0
+                          ? `${coveredCount} line${coveredCount === 1 ? '' : 's'} of text still copy from under a cover`
+                          : `${findingCount} thing${findingCount === 1 ? '' : 's'} worth a look`}
                     </strong>
                     <p>
                       {report.pageCount} page{report.pageCount === 1 ? '' : 's'} checked
@@ -329,6 +340,28 @@ export function StudioPrivacyAuditPanel({
                   </div>
                 )}
 
+                {coveredCount > 0 && (
+                  <div className="privacy-check-group">
+                    <div className="privacy-check-group-title">Text under a fill or image</div>
+                    {report.coveredText.slice(0, 6).map((item, index) => (
+                      <div key={`${item.page}-${index}`} className="privacy-check-row">
+                        <span className="privacy-check-row-main">
+                          <span className="privacy-check-row-label">
+                            Page {item.page} · {item.kind === 'image' ? 'image' : 'shape'} on top
+                          </span>
+                          <span className="privacy-check-row-values">{shortened(item.text)}</span>
+                        </span>
+                        <span className="privacy-check-row-count">copies</span>
+                      </div>
+                    ))}
+                    {coveredCount > 6 && (
+                      <div className="privacy-check-row privacy-check-row--empty">
+                        +{coveredCount - 6} more on other pages
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="privacy-check-group">
                   <div className="privacy-check-group-title">Hidden in the file</div>
                   {rows.length === 0 ? (
@@ -353,12 +386,12 @@ export function StudioPrivacyAuditPanel({
                     type="button"
                     className="cvt-btn-primary"
                     onClick={() => void cleanFile()}
-                    disabled={isCleaning || (selectedCount === 0 && rows.length === 0)}
+                    disabled={isCleaning || (selectedCount === 0 && rows.length === 0 && coveredCount === 0)}
                   >
                     {isCleaning ? 'Cleaning…' : 'Clean this file'}
                   </button>
                   <span className="privacy-check-hint">
-                    {selectedCount === 0 && rows.length === 0
+                    {selectedCount === 0 && rows.length === 0 && coveredCount === 0
                       ? 'Nothing to remove.'
                       : 'A cleaned copy is added to the canvas as a new document; the original stays untouched.'}
                   </span>

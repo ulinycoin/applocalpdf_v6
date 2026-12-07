@@ -2,6 +2,54 @@
 
 Last updated: 2026-12-07
 
+## Сессия 2026-12-07 (38) — проверка чужого «отредактированного» PDF
+
+Владелец: «делай» по идее чекера из радара — файл с чёрными плашками, под которыми текст
+по-прежнему копируется. Реализовано внутри Privacy Check, отдельного инструмента нет.
+
+### Что изменено
+
+- `src/services/pdf/redaction-check/shadow-text.ts` (новый): токенизатор контент-стрима,
+  сбор заливок/изображений в порядке рисования (`q/Q/cm`, `m/l/c/v/y`, `re`, `f/F/f*/B/B*/b/b*`,
+  `rg/g/k/sc/scn`, `Do`), поиск текстовых прогонов, чей центр попадает под более позднюю заливку.
+- `src/services/pdf/redaction-check/audit.ts` (новый): `checkRedaction()` — находки, структура,
+  число инкрементальных сохранений (`%%EOF`), вердикт.
+- `src/services/pdf/redaction-check/audit.test.ts` (новый): 6 тестов, все зелёные.
+- `src/services/pdf/privacy-audit/audit.ts`: в `PrivacyAuditReport` добавлены
+  `coveredText: CoveredTextFinding[]` (страница, тип, текст, цвет, `rect` в нормализованных
+  координатах) и `revisions`; считается на уже загруженном документе.
+- `src/plugins/privacy-audit/logic/index.ts`: чистка удаляет и скрытый под плашкой текст,
+  повторная проверка учитывает `coveredText`, сертификат `text_extract` падает, если он остался;
+  в отчёт добавлен `coveredRuns`.
+- `src/v6/components/Studio/convert/StudioPrivacyAuditPanel.tsx`: блок «Text under a fill or image»
+  с страницей и словами, счётчик в заголовке вердикта, строка «Revisions» при >1 сохранении,
+  кнопка Clean активна и без PII, если есть скрытый текст.
+- `src/v6/components/Studio/StudioShell.tsx`: deep link `?tool=privacy-audit` (панель — не canvas-инструмент).
+- `shared/seo-app-targets.ts`, `shared/app-routes.ts`: слаг `check-redacted-pdf` → `/app/studio`.
+- `website/src/data/features/check-redacted-pdf.ts` + `website/src/pages/features/check-redacted-pdf.astro`
+  (новые): посадочная «Check a Redacted PDF», `appTool: 'privacy-audit'`, секции, FAQ, monetization.
+- `website/src/data/featurePages.ts` (+`appTool`), `FeaturePageTemplate.astro` (armed tool),
+  `SiteFooter.astro` (ссылка), `astro.config.mjs` (sitemap allowlist), `route-sources.json`,
+  `public/llms.txt`, changelog.
+
+### Проверено
+
+- `npm test` — 632/632; `npx tsc --noEmit` чисто; `npm run build` exit 0 (48.8 с); `build:web` — 88 страниц.
+- `npm run audit:workerization:strict` — 0 нарушений; eslint по изменённым файлам — 0; `billing:preflight` exit 0 (warning 917519).
+- `audit:seo` — passed (после `seo:lastmod`, 39 маршрутов; в sitemap у новой страницы есть lastmod).
+- Chromium на `dist` (127.0.0.1:4173): `/app/studio?tool=privacy-audit` + PDF с плашкой над
+  «Salary band 7» — панель открылась сама, показала «Text under a fill or image», «Page 1 · shape on top»,
+  автора файла; Clean → «Cleaned and checked again», находки после чистки нет, ошибок страницы 0.
+- `npx playwright test e2e/studio-privacy-audit.spec.ts` — 2 passed (18.8 с), PII-сценарий не сломан.
+- Посадочная `/features/check-redacted-pdf` — 1280 и 390, 0 overflow, 0 ошибок; CTA ведёт в
+  `/app/studio?upload=1&tool=privacy-audit`; URL в sitemap с lastmod 2026-12-07.
+
+### Осталось
+
+- Скан с плашкой поверх изображения: текст в пикселях, чекер сообщает об изображении, а не о содержимом — обещание «pixels gone» не даётся.
+- Чистка красит плашку белым: если плашка была чёрной, вид файла меняется (текст удалён, но рамка станет белой).
+- Не запушено; ждёт OK вместе с `c5b6c37` и `7e7c99f`.
+
 ## Сессия 2026-12-07 (37) — merge-ответы по радару + немецкий лендинг
 
 Владелец выбрал «Оба, merge первым» по недельному радару спроса.

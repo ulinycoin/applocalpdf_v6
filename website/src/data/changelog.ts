@@ -15,6 +15,19 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-07',
+    title: 'Privacy Check now tells you whether covered text still copies',
+    summary:
+      'Text under a black box usually stays in the file. Privacy Check now finds it, names the page and the words, and cleaning removes it before the file goes on.',
+    items: [
+      'Privacy Check reports text that a later fill or image covers, with the page and the words that still copy.',
+      'Cleaning removes that text too, then reads the file again before reporting the result.',
+      'The number of incremental saves is listed: an older revision of the file can still hold the original text.',
+      'New page: /features/check-redacted-pdf, for files somebody else sent you.',
+    ],
+    links: [{ label: 'Check a redacted PDF', href: '/features/check-redacted-pdf' }],
+  },
+  {
+    date: '2026-12-07',
     title: 'A German landing page, and merge answers the upload question',
     summary:
       'LocalPDF now has a German start page, and the merge page explains in plain words why nothing is uploaded, what the limit actually is, and how to verify it yourself.',

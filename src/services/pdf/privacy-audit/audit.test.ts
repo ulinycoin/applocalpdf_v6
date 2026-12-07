@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { auditPrivacy } from './audit';
 import { withoutOverlaps } from './detectors';
+import { sanitizePrivacyBytes } from './sanitize';
 
 async function buildPdf(lines: string[], author?: string): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
@@ -54,4 +55,23 @@ test('withoutOverlaps keeps the earlier result order for the UI', () => {
   ]);
 
   assert.deepEqual(matches.map((match) => match.kind), ['email', 'phone']);
+});
+
+test('audit reports text that a later fill covers, and cleaning removes it', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  page.drawText('Confidential salary table', { x: 60, y: 700, size: 14, font });
+  page.drawRectangle({ x: 55, y: 680, width: 220, height: 34, color: rgb(0, 0, 0) });
+  const bytes = await doc.save();
+
+  const report = await auditPrivacy(new Blob([bytes.slice().buffer as ArrayBuffer]), 'redacted.pdf');
+  assert.equal(report.revisions, 1);
+  assert.equal(report.coveredText.length, 1);
+  assert.equal(report.coveredText[0]!.kind, 'fill');
+  assert.match(report.coveredText[0]!.text, /Confidential salary table/u);
+
+  const cleaned = await sanitizePrivacyBytes(bytes, [report.coveredText[0]!.rect]);
+  const after = await auditPrivacy(new Blob([cleaned.bytes.slice().buffer as ArrayBuffer]), 'redacted.pdf');
+  assert.deepEqual(after.coveredText, []);
 });

@@ -56,6 +56,10 @@
   "/features/protect-pdf": [
     "src/data/features/protect-pdf.ts"
   ],
+  "/features/check-redacted-pdf": [
+    "src/data/features/check-redacted-pdf.ts",
+    "src/pages/features/check-redacted-pdf.astro"
+  ],
   "/features/redact-pdf": [
     "src/data/features/redact-pdf.ts"
   ],

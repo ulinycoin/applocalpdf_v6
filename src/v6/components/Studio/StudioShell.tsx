@@ -525,7 +525,9 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
             return false;
         }
         const requested = new URLSearchParams(window.location.search).get('tool');
-        if (!requested || !isCanvasTool(requested)) {
+        // Privacy Check is a rail utility, not a canvas tool, but the redacted-file checker page
+        // links straight into it with ?tool=privacy-audit.
+        if (!requested || !(isCanvasTool(requested) || requested === 'privacy-audit')) {
             return false;
         }
         pendingCanvasToolRef.current = requested;

@@ -17,6 +17,9 @@ export const FEATURE_PAGE_CANVAS_TOOLS = {
   'auto-toc-pdf': 'auto-toc',
   'protect-pdf': 'protect',
   'redact-pdf': 'whiteout',
+  // Not a canvas tool: the page opens the Privacy Check rail panel, which now also reports text
+  // that still copies from under a cover. `appTool` carries that id to the Studio deep link.
+  'check-redacted-pdf': null,
 } as const satisfies Record<string, CanvasToolId | null>;
 
 export type FeaturePageSlug = keyof typeof FEATURE_PAGE_CANVAS_TOOLS;
