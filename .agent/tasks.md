@@ -1,6 +1,68 @@
 # Active Tasks
 
-Last updated: 2026-12-01
+Last updated: 2026-12-07
+
+## Сессия 2026-12-05 (35) — Pro Lifetime $9.50 без скидки + план переезда биллинга
+
+Владелец: «нужно сейчас исправить цену на лайвтайм покупку. убираем скидку и оставляем цену 9.50».
+
+### Что изменено
+
+- `src/app/platform/checkout-offers.ts`: `PRO_LIFETIME_PRICE_USD = 9.5`, новый
+  `PRO_LIFETIME_PRICE_LABEL = '9.50'` (чтобы везде печаталось `$9.50`, а не `$9.5`). Удалены
+  BFCM-константы, `isBfcmActive`, `applyBfcmDiscount`, `appendCheckoutQuery`, поле `discounted`;
+  `getPrimaryPaidOffer()` снова просто резолвит lifetime/yearly.
+- Удалён `src/app/react/bfcm-banner.tsx`; убраны импорты и рендер в `PaywallModal.tsx` и
+  `ux-feedback-overlay.tsx`; из `monetization-telemetry.ts` убрано событие `bfcm_banner_shown`;
+  из `src/styles.css` и `pricing.astro` удалены стили `.bfcm-*`.
+- `website/src/pages/pricing.astro`: title/description/H1 и JSON-LD (`price: '9.50'`) обновлены,
+  убраны BFCM-полоса, sale-цены и runtime-ветка `data-bfcm-active`.
+- Цена `$9.50` во всех копиях: `index/ja/zh` (через `PRO_LIFETIME_PRICE_LABEL`), `faq.astro`,
+  три compare-страницы, `pdf-tools-without-upload.astro`, `features/protect-pdf.ts`, блог
+  `convert-word-pdf-guide.mdx`, а также AI-файлы `llms.txt`, `llm.txt`, `.well-known/llm.txt`,
+  `localpdf-ai.md`, `index-ai.md`.
+- In-app: `studio-export-offer-banner.tsx`, комментарий в `use-studio-export-offer.ts`,
+  `StudioConvertWorkspace.tsx:931`. Заодно убраны ложные обещания «workspace caps» — workspace
+  бесплатны на всех планах.
+- Тесты: `checkout-offers.test.ts` переписан под новую цену, `billing.test.ts` использует
+  нейтральный код `SAVE10`, e2e `download-exit.spec.ts` ждёт `$9.50 once`.
+- Changelog: запись 2026-12-05 «Pro Lifetime is now $9.50» (`website/src/data/changelog.ts`).
+- Документы: `CLAUDE.md`, `AGENTS.md`, `.agent/context.md`.
+
+### Требует владельца (кодом не решается)
+
+- В дашборде LemonSqueezy поменять цену варианта `2143549` (product `1371816`) с $19 на $9.50 —
+  до этого чекаут спишет $19 при витрине $9.50.
+- Убедиться, что код `BFCM50` истёк или отключён.
+
+### Статус 2026-12-07: ждёт правки в LemonSqueezy
+
+- Живая проверка checkout в Chromium: lifetime-вариант **всё ещё берёт 19,00 USD** (curl по той же
+  ссылке отдаёт 404 из-за бот-защиты LS — это не поломка ссылки).
+- Харнесс не даёт агенту читать `.env`, поэтому ключ LS агенту недоступен; ключ, сохранённый через
+  защитную карточку, LS отверг как `expired`. Рабочий ключ есть только в `.env`/Vercel.
+- Для правки без передачи ключа добавлен одноразовый скрипт `scripts/ls-set-lifetime-price.mjs`:
+  сам читает `LEMON_SQUEEZY_API_KEY` из `.env`, ставит цену варианта `2143549` в 950, переводит
+  `BFCM50` в `draft`, печатает итог; `--dry` — только чтение. Запускает владелец одной командой.
+- Сайт не пушится, пока цена в LS не станет 9.50.
+
+### Ближайшие планы: переезд биллинга LemonSqueezy → Stripe Managed Payments
+
+Дедлайн 31.03.2027 (LS прекращает обработку платежей, продления нет). Подробный план, риски и
+таблица связей с LS — `.agent/billing-migration-plan.md`. Кратко:
+
+- [ ] Декабрь 2026 — спайк в LS Migration Hub: что переносится, выгрузка ключей/активаций,
+      клиентов и подписок (нужен логин владельца).
+- [ ] Январь 2027 — свой license-сервис на Upstash Redis: выдача ключа по
+      `checkout.session.completed`, активации и лимит устройств, restore; JWT-контракт не меняем.
+- [ ] Февраль 2027 — cutover: новые продажи через Stripe, старые ключи импортированы, LS в параллель.
+- [ ] Март 2027 — выключить LS после 31.03; архив ключей сохранить.
+- [ ] До 31.03.2027 импортировать все выданные LS-ключи — иначе lifetime-покупатели не восстановят Pro.
+
+Причина выбора: Stripe MP — единственный путь с автопереносом подписок и клиентов; Латвия в списке
+поддерживаемых стран; MoR и VAT остаются на Stripe; комиссия сопоставима (LS 5% + $0.50 против
+3.5% + processing, промо 1.5% до 01.12.2027). Главная работа — не провайдер, а лицензии: Stripe не
+умеет ключи и активации.
 
 ## Сессия 2026-12-01 (34) — OCR: deskew и препроцессинг, который не теряет серое
 
