@@ -98,7 +98,12 @@ for (const d of campaign) {
 if (campaign.length === 0) console.log(`discount ${ACTIVE_DISCOUNT_CODE}: not found`);
 
 const priceOk = currentCents === EXPECTED_PRICE_CENTS;
-const codeLive = campaign.some((d) => d.attributes.status === 'published');
+const now = Date.now();
+const codeLive = campaign.some(
+  (d) =>
+    d.attributes.status === 'published' &&
+    (!d.attributes.expires_at || Date.parse(d.attributes.expires_at) > now),
+);
 
 if (priceOk && !codeLive) {
   console.log(`OK: lifetime is ${formatUsd(EXPECTED_PRICE_CENTS)} and ${ACTIVE_DISCOUNT_CODE} is not live`);
