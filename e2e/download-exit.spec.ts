@@ -201,7 +201,7 @@ test.describe('post-export offer', () => {
       const banner = page.getByTestId('studio-export-offer');
       await expect(banner).toBeVisible({ timeout: 30_000 });
       await expect(banner).toContainText('More PDF work to do?');
-      await expect(banner).toContainText('$19 once');
+      await expect(banner).toContainText('$9.50 once');
 
       // A second export in the same session must not re-show it (the qualified impression is spent once).
       await page.getByTestId('studio-export-offer-continue').click();

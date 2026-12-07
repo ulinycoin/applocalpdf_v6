@@ -113,10 +113,10 @@ describe('billing helpers', () => {
       }]);
     });
 
-    test('flags the checkout event when the buy link carries a campaign code', () => {
+    test('flags the checkout event when the buy link carries a discount code', () => {
       const captureSpy = window.posthog?.capture as any;
       openCheckout(
-        'https://store.lemonsqueezy.com/checkout/buy/123?checkout[discount_code]=BFCM50',
+        'https://store.lemonsqueezy.com/checkout/buy/123?checkout[discount_code]=SAVE10',
         { source: 'paywall_modal', plan: 'pro', variant: 'lifetime' },
       );
       assert.strictEqual(captureSpy.mock.calls.length, 1);

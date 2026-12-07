@@ -7,7 +7,7 @@ import { LOCAL_PROCESSING_BOUNDARY } from '../data/privacy-claims';
 import { PAGE_DEMO_VIDEOS } from '../data/page-demo-videos';
 import { buildVideoObjects } from '../utils/video-object';
 import { FREE_DAILY_FILE_LIMIT } from '../../../src/app/platform/daily-file-quota';
-import { PRO_LIFETIME_PRICE_USD } from '../../../src/app/platform/checkout-offers';
+import { PRO_LIFETIME_PRICE_LABEL } from '../../../src/app/platform/checkout-offers';
 import { getPlanLimits } from '../../../src/app/platform/plan-limits';
 
 const FREE_WORKSPACE_LIMIT = getPlanLimits('basic').maxWorkspaces;
@@ -64,7 +64,7 @@ const homepageFaqs = [
   },
   {
     question: 'Is LocalPDF really free? What\'s the catch?',
-    answer: `LocalPDF has a free tier for quick tasks: every PDF tool runs for free, with a limit of up to ${FREE_WORKSPACE_LIMIT} workspaces and ${FREE_DAILY_FILE_LIMIT} downloads per day. Pro is available as a one-time $${PRO_LIFETIME_PRICE_USD} purchase with no subscription; current pricing is shown on the pricing page.`,
+    answer: `LocalPDF has a free tier for quick tasks: every PDF tool runs for free, with a limit of up to ${FREE_WORKSPACE_LIMIT} workspaces and ${FREE_DAILY_FILE_LIMIT} downloads per day. Pro is available as a one-time $${PRO_LIFETIME_PRICE_LABEL} purchase with no subscription; current pricing is shown on the pricing page.`,
   },
   {
     question: 'How is this different from Smallpdf or Adobe Acrobat?',

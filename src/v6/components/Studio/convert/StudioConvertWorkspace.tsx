@@ -928,7 +928,7 @@ export function StudioConvertWorkspace({ onClose, initialTool }: StudioConvertWo
                                 {lockedItems.length} more image{lockedItems.length !== 1 ? 's' : ''} found
                               </div>
                               <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                                Upgrade to Pro to download all {ctrl.jpgResults.length} images — one-time $19
+                                Upgrade to Pro to download all {ctrl.jpgResults.length} images — one-time $9.50
                               </div>
                             </div>
                             <button type="button" className="cvt-btn-primary" style={{ flexShrink: 0, whiteSpace: 'nowrap' }} onClick={ctrl.showExtractPaywall}>

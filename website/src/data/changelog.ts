@@ -14,6 +14,18 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-05',
+    title: 'Pro Lifetime is now $9.50',
+    summary:
+      'The one-time Pro licence costs $9.50 with no code and no campaign window. The old $19 list price and the Black Friday discount code are gone for good.',
+    items: [
+      'Pro Lifetime is a flat $9.50 one-time payment: no discount code, no countdown, nothing to apply at checkout.',
+      'Every price on the site now says $9.50 — the pricing page, the FAQ, the comparison pages and the in-app upgrade prompts.',
+      'The yearly subscription stays at $39.99. If you bought Pro earlier at a higher price, your licence does not change.',
+    ],
+    links: [{ label: 'Pricing', href: '/pricing' }],
+  },
+  {
     date: '2026-12-01',
     title: 'OCR reads a tilted phone photo of a page',
     summary:

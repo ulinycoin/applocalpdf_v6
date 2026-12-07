@@ -18,7 +18,7 @@ export function StudioExportOfferBanner({ offer }: StudioExportOfferBannerProps)
       <div className="studio-export-offer-body">
         <h3 className="studio-export-offer-title">More PDF work to do?</h3>
         <p className="studio-export-offer-sub">
-          Get LocalPDF Pro — $19 once. Removes the daily download and workspace caps.
+          Get LocalPDF Pro — $9.50 once. Removes the daily download limit.
           Your files stay in your browser.
         </p>
       </div>
@@ -37,7 +37,7 @@ export function StudioExportOfferBanner({ offer }: StudioExportOfferBannerProps)
           data-testid="studio-export-offer-cta"
           onClick={offer.startCheckout}
         >
-          Get Pro — $19 once
+          Get Pro — $9.50 once
         </button>
       </div>
     </div>

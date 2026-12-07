@@ -33,7 +33,7 @@ export interface StudioExportOfferBannerState {
 }
 
 /**
- * The one place that decides whether a qualified user sees the $19 Pro offer right after a successful
+ * The one place that decides whether a qualified user sees the $9.50 Pro offer right after a successful
  * export. It is deliberately NOT a modal: the download that just finished is the product working, and
  * blocking it repeats the mistake of the deleted download-moment modal (78% of all paywall impressions,
  * zero purchases, a broken export path). The banner sits in the corner next to the download it follows

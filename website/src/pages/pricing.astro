@@ -1,17 +1,15 @@
 ---
 import MarketingLayout from '../layouts/MarketingLayout.astro';
 import {
-  BFCM_DISCOUNT_CODE,
-  BFCM_PRICE_USD,
   getLifetimeCheckoutUrl,
   getYearlyCheckoutUrl,
-  PRO_LIFETIME_PRICE_USD,
+  PRO_LIFETIME_PRICE_LABEL,
   PRO_YEARLY_PRICE_USD,
 } from '../../../src/app/platform/checkout-offers';
 import { FREE_DAILY_FILE_LIMIT } from '../../../src/app/platform/daily-file-quota';
 
-const title = 'LocalPDF Pricing — Free, or $19 once for Pro';
-const description = 'Transparent pricing: LocalPDF is free for quick PDF tasks, and Pro is a one-time $19 payment. No subscription, no renewal, no account.';
+const title = 'LocalPDF Pricing — Free, or $9.50 once for Pro';
+const description = 'Transparent pricing: LocalPDF is free for quick PDF tasks, and Pro is a one-time $9.50 payment. No subscription, no renewal, no account.';
 const canonical = 'https://localpdf.online/pricing';
 
 const lifetimeCheckoutUrl = getLifetimeCheckoutUrl() ?? getYearlyCheckoutUrl() ?? '';
@@ -30,7 +28,7 @@ const pricingSchema = {
         {
           '@type': 'Offer',
           name: 'Pro Lifetime',
-          price: '19',
+          price: '9.50',
           priceCurrency: 'USD',
           validFrom: '2026-09-18',
           priceValidUntil: '2027-09-18',
@@ -82,19 +80,11 @@ const pricingSchema = {
     <div class="pricing-shell">
       <header class="pricing-header">
         <p class="eyebrow">Pricing</p>
-        <h1>Free for quick tasks. $19 once for everything else.</h1>
+        <h1>Free for quick tasks. $9.50 once for everything else.</h1>
         <p class="subtitle">
           Keep your files local and move fast on one-off jobs. When you need unlimited downloads, larger documents and full Studio access, pay once — nothing renews, nothing to cancel.
         </p>
       </header>
-
-      <section class="bfcm-strip" aria-label="Black Friday offer">
-        <span class="bfcm-strip-label">Black Friday</span>
-        <p class="bfcm-strip-text">
-          <strong>50% off</strong> Pro Lifetime — ${BFCM_PRICE_USD.toFixed(2)} instead of ${PRO_LIFETIME_PRICE_USD}, until Nov 30.
-          Code <code class="bfcm-strip-code">{BFCM_DISCOUNT_CODE}</code> is applied at checkout.
-        </p>
-      </section>
 
       <section class="plans-grid" aria-label="Pricing plans">
         <article class="plan-card">
@@ -117,16 +107,12 @@ const pricingSchema = {
           <div class="featured-badge">Pay once</div>
           <div class="plan-copy">
             <p class="plan-kicker">Pro Lifetime</p>
-            <h2 class="plan-price">
-              <span class="bfcm-price-regular">${PRO_LIFETIME_PRICE_USD}</span>
-              <span class="bfcm-price-sale">${BFCM_PRICE_USD.toFixed(2)} <s class="bfcm-was">${PRO_LIFETIME_PRICE_USD}</s></span>
-            </h2>
+            <h2 class="plan-price">${PRO_LIFETIME_PRICE_LABEL}</h2>
             <p class="plan-period">one time · no renewal</p>
             <p class="plan-summary">Buy once and drop the limits. Nothing renews, nothing to cancel.</p>
           </div>
           <ul class="feature-list">
             <li>Unlimited downloads</li>
-            <li>Larger files</li>
             <li>Larger files and full Studio access, on every device</li>
             <li>One-time payment — no subscription</li>
           </ul>
@@ -136,8 +122,7 @@ const pricingSchema = {
               class="plan-link plan-link-primary"
               data-checkout-url={lifetimeCheckoutUrl}
             >
-              <span class="bfcm-label-regular">Get Pro Lifetime — ${PRO_LIFETIME_PRICE_USD}</span>
-              <span class="bfcm-label-sale">Get Pro Lifetime — ${BFCM_PRICE_USD.toFixed(2)}</span>
+              Get Pro Lifetime — ${PRO_LIFETIME_PRICE_LABEL}
             </button>
             <button
               id="buy-pro-yearly"
@@ -189,7 +174,6 @@ const pricingSchema = {
 <script>
   import { openCheckout, resolveCheckoutUrl } from '../../../src/app/react/billing';
   import { BillingService } from '../../../src/app/platform/billing-service';
-  import { applyBfcmDiscount, isBfcmActive } from '../../../src/app/platform/checkout-offers';
 
   const billingService = new BillingService('v6_subscription_jwt', import.meta.env.VITE_PUBLIC_JWT_KEY);
 
@@ -199,9 +183,7 @@ const pricingSchema = {
 
     const baseCheckoutUrl = resolveCheckoutUrl(btn.getAttribute('data-checkout-url') ?? undefined);
     btn.addEventListener('click', () => {
-      // The campaign code is appended at click time: this page is static, so baking it at build
-      // time would keep the discount live after the window closed.
-      const checkoutUrl = baseCheckoutUrl ? applyBfcmDiscount(baseCheckoutUrl, variant) : null;
+      const checkoutUrl = baseCheckoutUrl;
       if (checkoutUrl) {
         openCheckout(checkoutUrl, {
           source: 'pricing_page',
@@ -285,15 +267,6 @@ const pricingSchema = {
     }
   });
 
-  if (isBfcmActive()) {
-    const shell = document.querySelector('.pricing-shell');
-    shell?.setAttribute('data-bfcm-active', '');
-    (window as any).posthog?.capture?.('bfcm_banner_shown', {
-      source: 'bfcm',
-      placement: 'pricing',
-      route: '/pricing',
-    });
-  }
 </script>
 
 <style>
@@ -550,68 +523,4 @@ const pricingSchema = {
     color: #b91c1c;
   }
 
-  /* Black Friday 2026: everything below stays hidden unless the campaign window is open at runtime,
-     because this page is static and is not rebuilt when the campaign starts or ends. */
-  .bfcm-strip,
-  .bfcm-price-sale,
-  .bfcm-label-sale {
-    display: none;
-  }
-  .pricing-shell[data-bfcm-active] .bfcm-strip {
-    display: flex;
-  }
-  .pricing-shell[data-bfcm-active] .bfcm-price-regular,
-  .pricing-shell[data-bfcm-active] .bfcm-label-regular {
-    display: none;
-  }
-  .pricing-shell[data-bfcm-active] .bfcm-price-sale,
-  .pricing-shell[data-bfcm-active] .bfcm-label-sale {
-    display: inline;
-  }
-
-  .bfcm-strip {
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin: 0 auto 8px;
-    max-width: 760px;
-    padding: 12px 18px;
-    border-radius: 18px;
-    border: 1px solid rgba(37, 99, 235, 0.28);
-    background: rgba(37, 99, 235, 0.08);
-    color: #0f172a;
-  }
-  .bfcm-strip-label {
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: #2563eb;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .bfcm-strip-text {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.5;
-    color: #1e293b;
-  }
-  .bfcm-strip-code {
-    padding: 2px 8px;
-    border-radius: 8px;
-    border: 1px dashed rgba(37, 99, 235, 0.5);
-    background: rgba(255, 255, 255, 0.7);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 14px;
-    font-weight: 700;
-  }
-  .bfcm-was {
-    margin-left: 6px;
-    font-size: 0.55em;
-    font-weight: 600;
-    opacity: 0.6;
-  }
 </style>

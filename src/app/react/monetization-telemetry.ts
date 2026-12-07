@@ -22,8 +22,6 @@ export type MonetizationEventName =
   | 'billing_device_activated'
   | 'billing_device_deactivated'
   | 'billing_device_limit_reached'
-  // Campaign banner impressions: the denominator for "did anyone actually see the offer".
-  | 'bfcm_banner_shown'
   // A share link is a distribution action, not a download; it needs its own name so the download
   // funnel stays clean.
   | 'app_file_shared';
