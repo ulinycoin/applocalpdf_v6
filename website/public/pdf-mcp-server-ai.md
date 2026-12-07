@@ -7,7 +7,7 @@
 ## What it is
 
 `localpdf-mcp` is an open-source Model Context Protocol server that gives an AI agent
-seven PDF tools running on the user's own machine. The MCP client starts it over stdio;
+nine PDF tools running on the user's own machine. The MCP client starts it over stdio;
 it is not a hosted service and has no remote endpoint. It requires Node 22 or newer.
 
 The server makes no network requests and sends no telemetry. Tool results are metadata —
@@ -41,6 +41,8 @@ JSON-config clients:
 | Tool | Does | Returns |
 |------|------|---------|
 | `pdf_inspect` | page count, size, encryption flag, producer | metadata only |
+| `pdf_meta` | full info dictionary, XMP size, attachments, annotations, incremental saves | metadata only |
+| `pdf_shapes` | fills/images in paint order + text whose centre sits under a later shape | rectangles, hidden-text candidates |
 | `pdf_merge` | concatenates 2+ PDFs in order | output path, pages, sha256 |
 | `pdf_split` | one file per requested page | file list with per-file sha256 |
 | `pdf_compress` | structural resave with object streams | before/after bytes, real percentage |

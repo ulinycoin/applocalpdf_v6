@@ -50,6 +50,17 @@ Last updated: 2026-12-07
 - Чистка красит плашку белым: если плашка была чёрной, вид файла меняется (текст удалён, но рамка станет белой).
 - Не запушено; ждёт OK вместе с `c5b6c37` и `7e7c99f`.
 
+## Сессия 2026-12-07 (41) — pdf_meta и pdf_shapes в localpdf-mcp
+
+- Владелец протестировал MCP-сервер: inspect и extract_text работают, но полных метаданных, вложений и ответа «что под фигурой» сервер не даёт — просил добавить `pdf_meta` и `pdf_shapes`.
+- Оба сделаны в `/Users/aleksejs/Desktop/localpdf-mcp` на чистом JS (pdf-lib + pdfjs), без pymupdf: нативная зависимость сломала бы обещание «ставится одним npx, без сети».
+- `src/analysis.mjs`: `pdf_meta` (полный info-словарь, XMP, вложения с размерами и sha256 после распаковки Flate, аннотации, поля форм, число инкрементальных сохранений, версия из шапки) и `pdf_shapes` (заливки и картинки в порядке отрисовки через operator list pdfjs, кандидаты «текст под фигурой, нарисованной позже», `z_order: known|approximate`).
+- Найдено и исправлено по ходу: pdf-lib hex-строки надо декодировать `decodeText()`, pdfjs 4+ слил path-операторы в `constructPath` с bbox в `args[2]`, цвета приходят CSS-строками, `item.width` уже в user space, и порядок перемножения матриц CTM был перевёрнут (картинка уезжала за страницу).
+- Тесты: `test/analysis.mjs` — 5/5 (заливка над текстом, текст поверх заливки → 0, картинка над текстом, метаданные + вложение, битый файл); `test/mcp-client.mjs` проверяет оба инструмента по MCP и список из 9 имён.
+- Версия пакета 0.1.7 (package.json, server.json, README), публикация — по слову владельца.
+- В приложении и на сайте: `shared/agent-onboarding.ts` и тест обновлены до девяти инструментов, `/pdf-mcp-server` и AI-файлы (`llms.txt`, `llm.txt`, `localpdf-ai.md`, `index-ai.md`, `pdf-mcp-server-ai.md`) переведены на «nine tools», запись в changelog.
+- Проверено: `test:all` (manifest, usage, smoke 12/12, MCP transport с новыми тулами, OCR, analysis 5/5), `test:offline` 12/12 под deny-net, в приложении `npm test` 635/635, `build:web` 88 страниц, `audit:seo` passed, `pdf_meta` на реальном Chrome-PDF читает Creator/Producer/версию 1.4.
+
 ## Сессия 2026-12-07 (40) — подключение агента внутри Studio
 
 - Владелец попросил сделать как у Vercel «Onboard Your Agent»: панель подключения по MCP с промптом, плюс явное объяснение, что файл не покидает устройство.

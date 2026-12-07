@@ -33,10 +33,10 @@ test('the starting prompt names a real job and forbids edits', () => {
   assert.match(AGENT_PROMPT, /replace this path with your file/);
 });
 
-test('the tool list mirrors the seven tools the server exposes', () => {
-  assert.equal(AGENT_TOOLS.length, 7);
+test('the tool list mirrors the nine tools the server exposes', () => {
+  assert.equal(AGENT_TOOLS.length, 9);
   assert.deepEqual(
     AGENT_TOOLS.map(([name]) => name),
-    ['inspect', 'merge', 'split', 'compress', 'extract text', 'replace text', 'OCR'],
+    ['inspect', 'metadata', 'shapes', 'merge', 'split', 'compress', 'extract text', 'replace text', 'OCR'],
   );
 });

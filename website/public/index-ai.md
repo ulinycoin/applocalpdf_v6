@@ -27,7 +27,7 @@ LocalPDF is a private PDF editor that runs entirely in your browser. PDF files s
 
 ### Agent interface (MCP)
 - `localpdf-mcp` is an open-source (MIT) Model Context Protocol server published on npm, source at github.com/ulinycoin/localpdf-mcp
-- It exposes seven PDF tools to AI agents: `pdf_inspect`, `pdf_merge`, `pdf_split`, `pdf_compress`, `pdf_extract_text`, `pdf_replace_text`, `pdf_ocr`
+- It exposes nine PDF tools to AI agents: `pdf_inspect`, `pdf_meta`, `pdf_shapes`, `pdf_merge`, `pdf_split`, `pdf_compress`, `pdf_extract_text`, `pdf_replace_text`, `pdf_ocr`
 - It runs as a local child process of the MCP client (Claude Code, Claude Desktop, Cursor, any MCP client), makes no network requests, sends no telemetry, and returns paths, sizes, sha256 digests and counts instead of document bytes
 - Requires Node 22 or newer; full reference at https://localpdf.online/pdf-mcp-server
 

@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-07',
+    title: 'The MCP server can now show what hides inside a PDF',
+    summary:
+      'Two read-only tools joined localpdf-mcp: one returns the full metadata picture, the other reports text that still copies from under a filled box or an image.',
+    items: [
+      'pdf_meta returns the whole info dictionary, XMP presence, attachments with sizes, annotations, form fields and how many times the file was saved.',
+      'pdf_shapes walks each page in paint order and lists fills and images with their rectangles, plus the text runs sitting under a shape drawn later.',
+      'Both are read-only and metadata-only, so the agent learns what is wrong without the document body entering its context.',
+    ],
+    links: [{ label: 'PDF MCP server', href: '/pdf-mcp-server' }],
+  },
+  {
+    date: '2026-12-07',
     title: 'Connect your own agent from inside Studio',
     summary:
       'Claude Code, Cursor and other MCP clients can work with your PDFs through a server that runs on your machine. Studio now shows the command, a starting prompt and what the agent may touch.',

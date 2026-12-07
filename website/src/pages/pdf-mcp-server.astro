@@ -13,6 +13,8 @@ const npmUrl = 'https://www.npmjs.com/package/localpdf-mcp';
 
 const tools = [
   { name: 'pdf_inspect', does: 'page count, size, encryption flag, producer', returns: 'metadata only' },
+  { name: 'pdf_meta', does: 'full info dictionary, XMP, attachments, annotations, incremental saves', returns: 'metadata only' },
+  { name: 'pdf_shapes', does: 'fills and images in paint order, text still copied from under them', returns: 'rectangles, hidden-text candidates' },
   { name: 'pdf_merge', does: 'concatenate 2+ PDFs in order', returns: 'out path, pages, sha256' },
   { name: 'pdf_split', does: 'each requested page into its own file', returns: 'file list with per-file sha256' },
   { name: 'pdf_compress', does: 'structural resave with object streams', returns: 'before/after bytes, real %' },
@@ -78,8 +80,8 @@ const schema = [
       <span class="eyebrow">For AI Agents</span>
       <h1>PDF MCP Server That Runs on Your Machine</h1>
       <p class="section-intro">
-        <code>localpdf-mcp</code> is an open-source Model Context Protocol server with seven PDF
-        tools: inspect, merge, split, compress, extract text, replace text, and OCR. It runs as a
+        <code>localpdf-mcp</code> is an open-source Model Context Protocol server with nine PDF
+        tools: inspect, metadata, shapes, merge, split, compress, extract text, replace text, and OCR. It runs as a
         local process for Claude Code, Claude Desktop, Cursor, or any MCP client. No account, no
         telemetry, no network requests, and no document bytes in the tool result.
       </p>
@@ -120,7 +122,7 @@ const schema = [
       </div>
       <p class="section-intro">
         OCR is an optional extra: <code>npm i tesseract.js @tesseract.js-data/eng @napi-rs/canvas</code>.
-        Without it the other six tools still work, and <code>pdf_ocr</code> returns a clear
+        Without it the other eight tools still work, and <code>pdf_ocr</code> returns a clear
         dependencies-not-installed error instead of fetching anything from a CDN.
       </p>
     </section>

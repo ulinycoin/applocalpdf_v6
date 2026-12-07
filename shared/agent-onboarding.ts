@@ -17,9 +17,11 @@ export const AGENT_JSON_CONFIG = `{
 export const AGENT_PROMPT =
   'Use the localpdf MCP server. Open the PDF at ~/Downloads/document.pdf (replace this path with your file), list its page count, metadata and embedded files, and tell me whether any text sits under a filled shape. Do not modify the original file.';
 
-/** Mirrors the seven tools in localpdf-mcp/src/server.mjs. */
+/** Mirrors the nine tools in localpdf-mcp/src/server.mjs. */
 export const AGENT_TOOLS = [
   ['inspect', 'pages, sizes, SHA-256, embedded files — no document text leaves the process'],
+  ['metadata', 'the whole info dictionary, XMP, attachments with sizes, annotations, incremental saves'],
+  ['shapes', 'fills and images in paint order, plus text that still copies from under them'],
   ['merge', 'combines PDFs into one output file'],
   ['split', 'cuts a document into separate files'],
   ['compress', 'shrinks file size; images are not recompressed'],
