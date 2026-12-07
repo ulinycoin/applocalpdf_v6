@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, StandardFonts, rgb } from 'pdf-lib';
 import { auditPrivacy } from './audit';
 import { withoutOverlaps } from './detectors';
 import { sanitizePrivacyBytes } from './sanitize';
@@ -74,4 +74,18 @@ test('audit reports text that a later fill covers, and cleaning removes it', asy
   const cleaned = await sanitizePrivacyBytes(bytes, [report.coveredText[0]!.rect]);
   const after = await auditPrivacy(new Blob([cleaned.bytes.slice().buffer as ArrayBuffer]), 'redacted.pdf');
   assert.deepEqual(after.coveredText, []);
+});
+
+test('single-stream /Contents does not fail the audit (Chrome-style file)', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const stream = doc.context.flateStream(
+    'BT /F1 12 Tf 1 0 0 1 60 700 Tm (Latvian summons: ALEKSEJS KOKOULINS) Tj ET\n0 0 0 rg 55 695 200 18 re f',
+  );
+  page.node.set(PDFName.of('Contents'), doc.context.register(stream));
+  const bytes = await doc.save();
+  const report = await auditPrivacy(new Blob([bytes as unknown as BlobPart], { type: 'application/pdf' }), 'chrome-style.pdf');
+  assert.equal(report.pageCount, 1);
+  assert.equal(report.coveredText.length, 1);
+  assert.match(report.coveredText[0]!.text, /Latvian summons/);
 });

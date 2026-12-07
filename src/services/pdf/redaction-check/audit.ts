@@ -36,32 +36,30 @@ function decodeStream(stream: PDFRawStream): string {
 
 export function pageContent(doc: PDFDocument, pageIndex: number): string {
   const page = doc.getPage(pageIndex);
-  const contents = (page.node.lookup(PDFName.of('Contents'), PDFArray) ?? page.node.get(PDFName.of('Contents'))) as unknown;
-  const refs: PDFRef[] = [];
-  const direct: PDFRawStream[] = [];
-  const collect = (value: unknown): void => {
-    if (value instanceof PDFRef) {
-      refs.push(value);
-    } else if (value instanceof PDFRawStream) {
-      direct.push(value);
+  // /Contents is a stream, an array of streams, or refs to either: a typed lookup would throw on a
+  // single-stream ref, which is what Chrome and many scanners write.
+  const raw = page.node.get(PDFName.of('Contents')) as unknown;
+  const streams: PDFRawStream[] = [];
+  const push = (value: unknown): void => {
+    const resolved = value instanceof PDFRef ? (doc.context.lookup(value) as unknown) : value;
+    if (resolved instanceof PDFRawStream) {
+      streams.push(resolved);
     }
   };
-  if (contents instanceof PDFArray) {
-    for (let index = 0; index < contents.size(); index += 1) {
-      collect(contents.get(index));
+  if (raw instanceof PDFArray) {
+    for (let index = 0; index < raw.size(); index += 1) {
+      push(raw.get(index));
     }
-  } else if (contents instanceof PDFRef) {
-    collect(contents);
+  } else {
+    push(raw);
   }
   const parts: string[] = [];
-  for (const ref of refs) {
-    const resolved = doc.context.lookup(ref) as unknown;
-    if (resolved instanceof PDFRawStream) {
-      parts.push(decodeStream(resolved));
+  for (const stream of streams) {
+    try {
+      parts.push(decodeStream(stream));
+    } catch {
+      // A filter this build cannot decode is not worth failing the whole audit over.
     }
-  }
-  for (const stream of direct) {
-    parts.push(decodeStream(stream));
   }
   return parts.join('\n');
 }
@@ -69,17 +67,20 @@ export function pageContent(doc: PDFDocument, pageIndex: number): string {
 export function imageResourceNames(doc: PDFDocument, pageIndex: number): Set<string> {
   const names = new Set<string>();
   const page = doc.getPage(pageIndex);
-  const resources = page.node.lookup(PDFName.of('Resources'), PDFDict);
+  const resolve = (value: unknown): unknown =>
+    value instanceof PDFRef ? (doc.context.lookup(value) as unknown) : value;
+
+  const resources = resolve(page.node.get(PDFName.of('Resources')));
   if (!(resources instanceof PDFDict)) {
     return names;
   }
-  const xobjects = resources.lookup(PDFName.of('XObject'), PDFDict);
+  const xobjects = resolve(resources.get(PDFName.of('XObject')));
   if (!(xobjects instanceof PDFDict)) {
     return names;
   }
   for (const [key, value] of xobjects.entries()) {
-    const resolved = value instanceof PDFRef ? doc.context.lookup(value) : value;
-    const dict = resolved instanceof PDFRawStream ? resolved.dict : resolved instanceof PDFDict ? resolved : null;
+    const object = resolve(value);
+    const dict = object instanceof PDFRawStream ? object.dict : object instanceof PDFDict ? object : null;
     if (dict) {
       const subtype = dict.get(PDFName.of('Subtype'));
       if (subtype && subtype.toString() === '/Image') {

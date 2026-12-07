@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { checkRedaction } from './audit';
+import { PDFDocument, PDFName, StandardFonts, rgb } from 'pdf-lib';
+import { checkRedaction, pageContent } from './audit';
 import { findCoveredTextRuns } from './shadow-text';
 
 const WHITE = rgb(1, 1, 1);
@@ -78,4 +78,23 @@ test('an image drawn over the text is reported', async () => {
   const report = await checkRedaction(new Blob([bytes.slice().buffer as ArrayBuffer]), 'image.pdf');
   assert.equal(report.counts.image, 1);
   assert.match(report.findings[0]!.text, /Anna/);
+});
+
+test('page /Contents as a single stream ref does not throw (Chrome-style file)', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const stream = doc.context.flateStream(
+    'BT /F1 12 Tf 1 0 0 1 60 700 Tm (Salary band 7) Tj ET\n0 0 0 rg 55 695 160 18 re f',
+  );
+  const ref = doc.context.register(stream);
+  page.node.set(PDFName.of('Contents'), ref);
+  const bytes = await doc.save();
+
+  const reloaded = await PDFDocument.load(bytes);
+  assert.match(pageContent(reloaded, 0), /Salary band 7/);
+
+  const report = await checkRedaction(new Blob([bytes as unknown as BlobPart], { type: 'application/pdf' }), 'chrome-style.pdf');
+  assert.equal(report.counts.fill, 1);
+  assert.equal(report.findings[0]!.kind, 'fill');
+  assert.notEqual(report.verdict, 'clean');
 });
