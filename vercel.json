@@ -147,11 +147,6 @@
       "statusCode": 308
     },
     {
-      "source": "/de",
-      "destination": "/",
-      "statusCode": 308
-    },
-    {
       "source": "/(de|ja)/(edit-text-pdf|add-text-pdf)",
       "destination": "/features/edit-pdf",
       "statusCode": 308
@@ -184,11 +179,6 @@
     {
       "source": "/(de|ja)/(pdf-to-word|word-to-pdf|images-to-pdf|pdf-to-images)",
       "destination": "/features/convert-pdf",
-      "statusCode": 308
-    },
-    {
-      "source": "/de/:path*",
-      "destination": "/",
       "statusCode": 308
     },
     {
