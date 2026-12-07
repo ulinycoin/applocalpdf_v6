@@ -2,9 +2,7 @@
 import MarketingLayout from '../layouts/MarketingLayout.astro';
 import {
   getLifetimeCheckoutUrl,
-  getYearlyCheckoutUrl,
   PRO_LIFETIME_PRICE_LABEL,
-  PRO_YEARLY_PRICE_USD,
 } from '../../../src/app/platform/checkout-offers';
 import { FREE_DAILY_FILE_LIMIT } from '../../../src/app/platform/daily-file-quota';
 
@@ -12,8 +10,7 @@ const title = 'LocalPDF Pricing — Free, or $9.50 once for Pro';
 const description = 'Transparent pricing: LocalPDF is free for quick PDF tasks, and Pro is a one-time $9.50 payment. No subscription, no renewal, no account.';
 const canonical = 'https://localpdf.online/pricing';
 
-const lifetimeCheckoutUrl = getLifetimeCheckoutUrl() ?? getYearlyCheckoutUrl() ?? '';
-const yearlyCheckoutUrl = getYearlyCheckoutUrl() ?? '';
+const lifetimeCheckoutUrl = getLifetimeCheckoutUrl() ?? '';
 
 const pricingSchema = {
   '@context': 'https://schema.org',
@@ -32,17 +29,6 @@ const pricingSchema = {
           priceCurrency: 'USD',
           validFrom: '2026-09-18',
           priceValidUntil: '2027-09-18',
-          availability: 'https://schema.org/InStock',
-          url: 'https://localpdf.online/pricing',
-          itemCondition: 'https://schema.org/NewCondition',
-        },
-        {
-          '@type': 'Offer',
-          name: 'Pro Yearly',
-          price: '39.99',
-          priceCurrency: 'USD',
-          validFrom: '2026-09-24',
-          priceValidUntil: '2027-09-24',
           availability: 'https://schema.org/InStock',
           url: 'https://localpdf.online/pricing',
           itemCondition: 'https://schema.org/NewCondition',
@@ -124,13 +110,6 @@ const pricingSchema = {
             >
               Get Pro Lifetime — ${PRO_LIFETIME_PRICE_LABEL}
             </button>
-            <button
-              id="buy-pro-yearly"
-              class="plan-link plan-link-secondary"
-              data-checkout-url={yearlyCheckoutUrl}
-            >
-              Prefer a subscription? ${PRO_YEARLY_PRICE_USD}/year
-            </button>
           </div>
           <p class="annual-note">One-time payment charged today. No renewal, no account, no email required.</p>
         </article>
@@ -139,7 +118,6 @@ const pricingSchema = {
       <section class="legal-note-panel" aria-label="Billing terms notice">
         <p>
           Pro Lifetime is a one-time payment. It does not renew and there is nothing to cancel.
-          The optional yearly plan is a subscription billed once a year and renews automatically until canceled through the payment provider.
           By purchasing or restoring a paid plan, you agree to the <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>.
           Billing, cancellations, and refund handling are described in the <a href="/refund-policy">Refund Policy</a>.
         </p>
@@ -177,7 +155,7 @@ const pricingSchema = {
 
   const billingService = new BillingService('v6_subscription_jwt', import.meta.env.VITE_PUBLIC_JWT_KEY);
 
-  function setupCheckout(buttonId: string, variant: 'lifetime' | 'yearly') {
+  function setupCheckout(buttonId: string, variant: 'lifetime') {
     const btn = document.getElementById(buttonId);
     if (!btn) return;
 
@@ -202,7 +180,6 @@ const pricingSchema = {
   }
 
   setupCheckout('buy-pro-lifetime', 'lifetime');
-  setupCheckout('buy-pro-yearly', 'yearly');
 
   const restoreBtn = document.getElementById('restore-license-btn') as HTMLButtonElement | null;
   const licenseInput = document.getElementById('license-key-input') as HTMLInputElement | null;

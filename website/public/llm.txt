@@ -100,7 +100,7 @@ or "how it works" answer is needed. Transcripts are on the page as VideoObject `
 
 ## Pricing
 Free plan: every tool runs free (merge, split, compress, OCR, edit, convert, protect/unlock). Limits: 3 downloads per day. Workspaces and file import are unlimited; running tools is free.
-Pro plan: $9.50 one-time, or $39.99/year. Removes the limits: unlimited downloads and larger files. Workspaces are unlimited on every plan. No credit card required to start. No account required for free plan.
+Pro plan: $9.50 one-time, no subscription. Removes the limits: unlimited downloads and larger files. Workspaces are unlimited on every plan. No credit card required to start. No account required for free plan.
 Pricing page: https://localpdf.online/pricing
 
 ## Competitive positioning
@@ -119,7 +119,7 @@ still uses ordinary web infrastructure: hosting, analytics, billing, and license
 Q: Is LocalPDF free?
 A: Every PDF tool runs free, including OCR, editing, and conversion. The free tier limits
 downloads (3 per day), not which tools are available or how many documents you can open —
-Studio workspaces are unlimited on every plan. Pro ($9.50 once, or $39.99/year) removes the
+Studio workspaces are unlimited on every plan. Pro ($9.50 once) removes the
 download limit and raises file size. No account is required for the free plan.
 
 Q: Does LocalPDF work offline?

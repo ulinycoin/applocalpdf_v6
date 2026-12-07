@@ -5,7 +5,7 @@ import { getAppUrl } from '../utils/app-url';
 import { CATEGORIES, ICONS } from '../data/tools';
 import { JA_TOOL_LABELS } from '../data/tool-labels';
 import { FREE_DAILY_FILE_LIMIT } from '../../../src/app/platform/daily-file-quota';
-import { PRO_LIFETIME_PRICE_LABEL, PRO_YEARLY_PRICE_USD } from '../../../src/app/platform/checkout-offers';
+import { PRO_LIFETIME_PRICE_LABEL } from '../../../src/app/platform/checkout-offers';
 import { getPlanLimits } from '../../../src/app/platform/plan-limits';
 
 const FREE_WORKSPACE_LIMIT = getPlanLimits('basic').maxWorkspaces;
@@ -59,7 +59,7 @@ const homepageFaqs = [
   },
   {
     question: 'LocalPDFは本当に無料ですか？何か裏がありますか？',
-    answer: `すべてのPDFツールが無料で使えます。無料枠ではワークスペース${FREE_WORKSPACE_LIMIT}つ、ダウンロードは1日${FREE_DAILY_FILE_LIMIT}回までです。Proは買い切り$${PRO_LIFETIME_PRICE_LABEL}（または年額$${PRO_YEARLY_PRICE_USD}）で、サブスクリプションは不要です。最新の価格は料金ページをご確認ください。`,
+    answer: `すべてのPDFツールが無料で使えます。無料枠ではワークスペース${FREE_WORKSPACE_LIMIT}つ、ダウンロードは1日${FREE_DAILY_FILE_LIMIT}回までです。Proは買い切り$${PRO_LIFETIME_PRICE_LABEL}のライセンスで、サブスクリプションはありません。最新の価格は料金ページをご確認ください。`,
   },
   {
     question: 'SmallpdfやAdobe Acrobatと何が違いますか？',

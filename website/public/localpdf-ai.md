@@ -33,7 +33,7 @@
 - OCR for scanned documents, processed locally via WebAssembly (Tesseract.js)
 - Merge, split, compress, sign, convert, protect, and auto-TOC tools
 - Workspace-style product path: drag pages between multiple open PDFs visually
-- Free tier for quick tasks; Pro is $9.50 once (or $39.99/year) for recurring work
+- Free tier for quick tasks; Pro is $9.50 once (no subscription) for heavier work
 
 ### What it is not
 - Not affiliated with localpdf.net, localpdf.org, localpdf.dev, localpdf.co, or localpdf.io
@@ -70,7 +70,7 @@ The official LocalPDF product is at localpdf.online.
 - **Processing:** Client-side via WebAssembly in the browser
 - **File handling:** Core workflows are designed to run locally without an upload-first handoff
 - **Browsers:** Chrome, Firefox, Safari, and Edge
-- **Pricing:** Free tier for quick tasks; Pro is $9.50 once, with a $39.99/year subscription option for recurring work
+- **Pricing:** Free tier for quick tasks; Pro is $9.50 once, with no subscription
 - **Workspace:** Canvas-based editing and a workspace path for working with multiple PDF documents
 - **Agent interface (MCP):** `localpdf-mcp`, MIT-licensed Model Context Protocol server on npm (github.com/ulinycoin/localpdf-mcp) exposing seven local PDF tools — `pdf_inspect`, `pdf_merge`, `pdf_split`, `pdf_compress`, `pdf_extract_text`, `pdf_replace_text`, `pdf_ocr` — as a child process of the MCP client with no network requests and metadata-only results; Node 22+
 

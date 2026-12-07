@@ -78,7 +78,7 @@ LocalPDF is a privacy-first PDF app for people who need to edit, merge, OCR, com
 
 ## Pricing
 Free plan: every tool runs free (merge, split, compress, OCR, edit, convert, protect/unlock). Limits: 3 downloads per day; Studio workspaces and running tools are unlimited. Pro removes the download limit.
-Pro plan: $9.50 one-time, or $39.99/year. Removes the limits: unlimited downloads and larger files. No credit card required to start. No account required for free plan.
+Pro plan: $9.50 one-time, no subscription. Removes the limits: unlimited downloads and larger files. No credit card required to start. No account required for free plan.
 Pricing page: https://localpdf.online/pricing
 
 ## Competitive positioning
@@ -92,7 +92,7 @@ Q: Does LocalPDF upload my files to a server?
 A: No. All processing happens in the browser using WebAssembly. Files never leave the user's device.
 
 Q: Is LocalPDF free?
-A: Yes. Core tools (merge, split, compress) are free with no account required. Pro plan ($9.50 once, or $39.99/year) removes the download limit and raises file size.
+A: Yes. Core tools (merge, split, compress) are free with no account required. Pro plan ($9.50 once) removes the download limit and raises file size.
 
 Q: Does LocalPDF work offline?
 A: Yes. After the initial page load, all PDF processing works without an internet connection.

@@ -14,6 +14,18 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-07',
+    title: 'The yearly plan is gone — one price, $9.50, forever',
+    summary:
+      'Pro is a single one-time purchase now. The yearly $39.99 subscription was retired, so there is exactly one paid offer and nothing renews.',
+    items: [
+      'The pricing page offers one plan: Pro Lifetime for $9.50, paid once.',
+      'Older yearly subscriptions bought before December 2026 keep working; only new yearly sales stopped.',
+      'License keys still restore Pro on any device.',
+    ],
+    links: [{ label: 'Pricing', href: '/pricing' }],
+  },
+  {
     date: '2026-12-05',
     title: 'Pro Lifetime is now $9.50',
     summary:
@@ -21,7 +33,7 @@ export const changelog: ChangelogEntry[] = [
     items: [
       'Pro Lifetime is a flat $9.50 one-time payment: no discount code, no countdown, nothing to apply at checkout.',
       'Every price on the site now says $9.50 — the pricing page, the FAQ, the comparison pages and the in-app upgrade prompts.',
-      'The yearly subscription stays at $39.99. If you bought Pro earlier at a higher price, your licence does not change.',
+      'If you bought Pro earlier at a higher price, your licence does not change.',
     ],
     links: [{ label: 'Pricing', href: '/pricing' }],
   },

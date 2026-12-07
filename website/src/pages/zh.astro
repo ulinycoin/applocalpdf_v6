@@ -5,7 +5,7 @@ import { getAppUrl } from '../utils/app-url';
 import { CATEGORIES, ICONS } from '../data/tools';
 import { ZH_TOOL_LABELS } from '../data/tool-labels';
 import { FREE_DAILY_FILE_LIMIT } from '../../../src/app/platform/daily-file-quota';
-import { PRO_LIFETIME_PRICE_LABEL, PRO_YEARLY_PRICE_USD } from '../../../src/app/platform/checkout-offers';
+import { PRO_LIFETIME_PRICE_LABEL } from '../../../src/app/platform/checkout-offers';
 import { getPlanLimits } from '../../../src/app/platform/plan-limits';
 
 const FREE_WORKSPACE_LIMIT = getPlanLimits('basic').maxWorkspaces;
@@ -59,7 +59,7 @@ const homepageFaqs = [
   },
   {
     question: 'LocalPDF 真的免费吗？有什么限制吗？',
-    answer: `所有 PDF 工具都免费使用，免费版限制为最多 ${FREE_WORKSPACE_LIMIT} 个工作区和每天 ${FREE_DAILY_FILE_LIMIT} 次下载。Pro 为一次性 $${PRO_LIFETIME_PRICE_LABEL} 买断（或每年 $${PRO_YEARLY_PRICE_USD}），没有订阅要求；最新价格以定价页面为准。`,
+    answer: `所有 PDF 工具都免费使用，免费版限制为最多 ${FREE_WORKSPACE_LIMIT} 个工作区和每天 ${FREE_DAILY_FILE_LIMIT} 次下载。Pro 为一次性 $${PRO_LIFETIME_PRICE_LABEL} 买断，没有订阅要求；最新价格以定价页面为准。`,
   },
   {
     question: '这与 Smallpdf 或 Adobe Acrobat 有何不同？',

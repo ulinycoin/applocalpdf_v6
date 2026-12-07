@@ -58,7 +58,7 @@ LocalPDF works in Chrome, Firefox, Safari, and Edge. All processing uses WebAsse
 ## Pricing
 
 - **Free:** quick tasks, every tool, unlimited Studio workspaces, 3 downloads per day
-- **Pro ($9.50 once, or $39.99/year):** recurring PDF work — unlimited downloads and larger files; current pricing shown on the pricing page
+- **Pro ($9.50 once, no subscription):** heavier PDF work — unlimited downloads and larger files; current pricing shown on the pricing page
 
 ---
 

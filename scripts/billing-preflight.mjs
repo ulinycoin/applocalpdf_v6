@@ -108,14 +108,18 @@ if (billingDestination) {
   }
 }
 
-// Monthly was retired in Sep 2026; the paid ladder is lifetime + yearly.
-for (const key of ['VITE_LS_CHECKOUT_URL_PRO_YEARLY', 'VITE_LS_CHECKOUT_URL_PRO_LIFETIME']) {
-  const value = requireEnv(key, 'hosted LemonSqueezy checkout URL');
-  if (!value) continue;
-  if (isHttpsUrl(value)) {
-    ok(`${key} is an HTTPS URL`);
+// Monthly was retired in Sep 2026 and the yearly product in Dec 2026; lifetime is the only offer.
+// A leftover yearly URL is still validated when present so a stale env var cannot 404 silently.
+const lifetimeCheckout = requireEnv('VITE_LS_CHECKOUT_URL_PRO_LIFETIME', 'hosted LemonSqueezy checkout URL');
+if (lifetimeCheckout && !isHttpsUrl(lifetimeCheckout)) {
+  fail('VITE_LS_CHECKOUT_URL_PRO_LIFETIME must be an absolute HTTPS URL');
+}
+const legacyYearlyCheckout = getEnv('VITE_LS_CHECKOUT_URL_PRO_YEARLY');
+if (legacyYearlyCheckout) {
+  if (isHttpsUrl(legacyYearlyCheckout)) {
+    ok('VITE_LS_CHECKOUT_URL_PRO_YEARLY is unused (yearly plan retired) but still an HTTPS URL');
   } else {
-    fail(`${key} must be an absolute HTTPS URL`);
+    warn('VITE_LS_CHECKOUT_URL_PRO_YEARLY is set but not an HTTPS URL; the variable is unused and can be removed');
   }
 }
 

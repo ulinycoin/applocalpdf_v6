@@ -3,45 +3,35 @@ import * as assert from 'node:assert';
 import {
   PRO_LIFETIME_PRICE_LABEL,
   PRO_LIFETIME_PRICE_USD,
-  PRO_YEARLY_PRICE_USD,
   getPrimaryPaidOffer,
   hasDiscountCode,
   resolvePrimaryOffer,
 } from './checkout-offers';
 
 const LIFETIME_URL = 'https://localpdf.lemonsqueezy.com/checkout/buy/lifetime-variant-slug';
-const YEARLY_URL = 'https://localpdf.lemonsqueezy.com/checkout/buy/yearly-variant-slug';
 
 describe('checkout-offers', () => {
-  test('prefers the one-time lifetime offer', () => {
-    const offer = resolvePrimaryOffer(LIFETIME_URL, YEARLY_URL);
+  test('offers the one-time lifetime purchase', () => {
+    const offer = resolvePrimaryOffer(LIFETIME_URL);
     assert.strictEqual(offer?.variant, 'lifetime');
     assert.strictEqual(offer?.url, LIFETIME_URL);
     assert.match(offer?.label ?? '', /\$9\.50/);
   });
 
-  test('falls back to the yearly anchor while lifetime is not configured', () => {
-    const offer = resolvePrimaryOffer('', YEARLY_URL);
-    assert.strictEqual(offer?.variant, 'yearly');
-    assert.strictEqual(offer?.url, YEARLY_URL);
-    assert.match(offer?.label ?? '', new RegExp(`\\$${PRO_YEARLY_PRICE_USD}`));
+  test('returns null when the lifetime URL is missing', () => {
+    assert.strictEqual(resolvePrimaryOffer(''), null);
+    assert.strictEqual(resolvePrimaryOffer(undefined), null);
+    assert.strictEqual(resolvePrimaryOffer('   '), null);
   });
 
-  test('returns null when no paid offer is configured', () => {
-    assert.strictEqual(resolvePrimaryOffer('', undefined), null);
-    assert.strictEqual(resolvePrimaryOffer('   ', '   '), null);
-  });
-
-  test('prices match the live LemonSqueezy products', () => {
+  test('prices match the live LemonSqueezy product', () => {
     assert.strictEqual(PRO_LIFETIME_PRICE_USD, 9.5);
     assert.strictEqual(PRO_LIFETIME_PRICE_LABEL, '9.50');
-    assert.strictEqual(PRO_YEARLY_PRICE_USD, 39.99);
   });
 
-  test('the retired monthly plan is no longer part of the offer ladder', () => {
-    const offer = resolvePrimaryOffer('', YEARLY_URL);
-    assert.notStrictEqual(offer?.variant, 'monthly');
-    assert.doesNotMatch(offer?.label ?? '', /\/mo\b/);
+  test('no recurring offer is advertised any more', () => {
+    const offer = resolvePrimaryOffer(LIFETIME_URL);
+    assert.doesNotMatch(offer?.label ?? '', /year|month|subscription|\/mo\b/i);
   });
 
   test('the primary offer is the lifetime anchor with the printed price', () => {

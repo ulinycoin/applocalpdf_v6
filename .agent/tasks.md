@@ -2,6 +2,47 @@
 
 Last updated: 2026-12-07
 
+## Сессия 2026-12-07 (36) — годовая подписка снята, единственный оффер $9.50
+
+Владелец: «пуши. и я удалил продукт за 39.99 на год».
+
+### Что изменено
+
+- `src/app/platform/checkout-offers.ts`: удалены `PRO_YEARLY_PRICE_USD`, литеральный yearly
+  checkout-URL, `getYearlyCheckoutUrl()` и ветка yearly в `resolvePrimaryOffer()`; `PaidOffer.variant`
+  теперь только `'lifetime'`, `getPrimaryPaidOffer()` резолвит один lifetime-URL. `checkout-offers.test.ts`
+  переписан (нет фолбэка на годовую, 6 кейсов).
+- `website/src/pages/pricing.astro`: убраны импорт yearly, JSON-LD `Pro Yearly`, кнопка
+  `#buy-pro-yearly` (вела на удалённый товар), абзац про годовую подписку, вызов
+  `setupCheckout('buy-pro-yearly')`; тип variant ужат до `'lifetime'`.
+- Копии «без подписки»: `faq.astro`, `ja.astro`, `zh.astro`, три compare-страницы,
+  `pdf-tools-without-upload.astro`; `terms.astro`/`refund-policy.astro` описывают одну разовую лицензию
+  плюс legacy-подписки.
+- AI-файлы: `website/public/llms.txt`, `llm.txt`, `.well-known/llm.txt`, `localpdf-ai.md`,
+  `index-ai.md`; доки `CLAUDE.md`, `AGENTS.md`, `.agent/context.md`.
+- `scripts/billing-preflight.mjs`: yearly checkout URL больше не обязателен (валидируется, если задан),
+  lifetime URL остаётся обязательным.
+- Запись changelog 2026-12-07 «The yearly plan is gone — one price, $9.50, forever».
+
+### Проверено
+
+- `npx tsc --noEmit` — exit 0; `npm test` — **625/625**; `npm run build` — exit 0 (48.6 с);
+  `npm run build:web` — 86 страниц; `npm run audit:workerization:strict` — exit 0;
+  `npm run billing:preflight` — exit 0 (прежний warning про пересечение id `917519`);
+  eslint по изменённым файлам — 0 ошибок.
+- `npx playwright test e2e/download-exit.spec.ts` — 4 passed (28.0 с).
+- `/pricing` из свежего `website/dist` в Chromium: одна кнопка «Get Pro Lifetime — $9.50»,
+  нет `buy-pro-yearly`, нет JSON-LD Pro Yearly, нет слова yearly в legal-note, 1280 и 390 без
+  горизонтального скролла, ошибок страницы нет.
+- Прод до фикса: `/pricing` уже отдавал $9.50 (пуш `1f5ebcb..3cfbfc4`), но кнопка года вела в
+  удалённый товар — это и чинит сессия.
+
+### Риски / осталось
+
+- Годовой товар удалён в LS: restore для старых годовых ключей может не сработать (legacy mapping в
+  `api/billing` не тронут). Активных годовых подписчиков надо проверить в дашборде LS.
+- Фикс ещё не запушен; merge-страница и DE-лендинг ждут «делай».
+
 ## Сессия 2026-12-05 (35) — Pro Lifetime $9.50 без скидки + план переезда биллинга
 
 Владелец: «нужно сейчас исправить цену на лайвтайм покупку. убираем скидку и оставляем цену 9.50».
