@@ -15,6 +15,21 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-07',
+    title: 'A German landing page, and merge answers the upload question',
+    summary:
+      'LocalPDF now has a German start page, and the merge page explains in plain words why nothing is uploaded, what the limit actually is, and how to verify it yourself.',
+    items: [
+      'Deutsch: die neue Seite /de erklärt lokale PDF-Bearbeitung ohne Upload und ohne Konto.',
+      'The merge page now has sections on merging without uploading, the real download limit and a Network-tab check.',
+      'Localization links (hreflang) cover English, German, Japanese and Chinese, and the language menu includes Deutsch.',
+    ],
+    links: [
+      { label: 'Deutsch', href: '/de' },
+      { label: 'Merge PDF', href: '/features/merge-pdf' },
+    ],
+  },
+  {
+    date: '2026-12-07',
     title: 'The yearly plan is gone — one price, $9.50, forever',
     summary:
       'Pro is a single one-time purchase now. The yearly $39.99 subscription was retired, so there is exactly one paid offer and nothing renews.',

@@ -1,0 +1,427 @@
+---
+import MarketingLayout from '../layouts/MarketingLayout.astro';
+import { getAppUrl } from '../utils/app-url';
+import { ICONS } from '../data/tools';
+import { CATEGORIES_DE } from '../data/tools_de';
+import { FREE_DAILY_FILE_LIMIT } from '../../../src/app/platform/daily-file-quota';
+import { PRO_LIFETIME_PRICE_LABEL } from '../../../src/app/platform/checkout-offers';
+
+function getToolHref(toolId: string): string {
+  const mapping: Record<string, string> = {
+    'edit-text-pdf': '/features/edit-pdf',
+    'add-text-pdf': '/features/edit-pdf',
+    'sign-pdf': '/features/sign-pdf',
+    'add-form-fields-pdf': '/features/edit-pdf',
+    'watermark-pdf': '/features/edit-pdf',
+    'flatten-pdf': '/features/edit-pdf',
+    'merge-pdf': '/features/merge-pdf',
+    'split-pdf': '/features/split-pdf',
+    'compress-pdf': '/features/compress-pdf',
+    'auto-toc-pdf': '/features/auto-toc-pdf',
+    'organize-pdf': '/features/split-pdf',
+    'rotate-pdf': '/features/split-pdf',
+    'delete-pages-pdf': '/features/split-pdf',
+    'extract-pages-pdf': '/features/split-pdf',
+    'tables-pdf': '/features/convert-pdf',
+    'ocr-pdf': '/features/ocr-pdf',
+    'pdf-to-word': '/features/convert-pdf',
+    'word-to-pdf': '/features/convert-pdf',
+    'images-to-pdf': '/features/convert-pdf',
+    'pdf-to-images': '/features/convert-pdf',
+    'extract-images-pdf': '/features/convert-pdf',
+    'protect-pdf': '/features/edit-pdf',
+  };
+  return mapping[toolId] || '/';
+}
+
+const title = 'PDF lokal bearbeiten – ohne Upload, ohne Konto | LocalPDF';
+const description =
+  'PDFs im Browser bearbeiten, zusammenfügen, komprimieren und per OCR lesbar machen – lokal auf deinem Gerät. Dateien werden nicht hochgeladen. Kostenlos, ohne Konto; Pro einmalig $9.50.';
+const canonical = 'https://localpdf.online/de';
+const image = 'https://localpdf.online/logos/localpdf-social-1200x630.png';
+const imageAlt = 'LocalPDF — PDF-Editor, der im Browser läuft, ohne Upload';
+const appUrl = getAppUrl(undefined, { upload: '1' });
+
+const faqs = [
+  {
+    question: 'Was bedeutet „PDF lokal bearbeiten“?',
+    answer:
+      'Das Dokument wird von deinem Gerät gelesen und im Browser verarbeitet – in einem Web Worker, im selben Tab. Es wird nicht an einen Verarbeitungsserver geschickt und dort gespeichert. Hosting, Analyse und Zahlungsabwicklung nutzen normale Web-Infrastruktur, aber dein PDF gehört nicht dazu.',
+  },
+  {
+    question: 'Muss ich Dateien hochladen?',
+    answer:
+      'Nein. Du ziehst die Datei in den Browser, sie wird in den Speicher gelesen, und das Ergebnis entsteht im selben Tab. Im Netzwerk-Tab der Entwicklertools taucht dein Dokument nicht als Anfrage auf.',
+  },
+  {
+    question: 'Was kostet LocalPDF?',
+    answer: `Alle PDF-Werkzeuge sind kostenlos nutzbar. Der kostenlose Tarif umfasst ${FREE_DAILY_FILE_LIMIT} Downloads pro Tag, unbegrenzte Studio-Arbeitsflächen und alle Werkzeuge ohne Wasserzeichen. Pro kostet einmalig $${PRO_LIFETIME_PRICE_LABEL} und hebt das Download-Limit auf; es gibt kein Abo und keine Verlängerung.`,
+  },
+  {
+    question: 'Funktioniert das auch offline?',
+    answer:
+      'Ja. Nach dem ersten Laden läuft die Verarbeitung über WebAssembly im Browser weiter. Bearbeiten, Zusammenfügen, OCR, Komprimieren und Teilen funktionieren auch ohne Netz – zum Beispiel im Flugzeug oder im Zug.',
+  },
+  {
+    question: 'Welche Browser werden unterstützt?',
+    answer:
+      'Chrome, Firefox, Safari und Edge. Es wird kein Plugin installiert; WebAssembly ist in allen modernen Browsern enthalten. Auf Windows funktioniert derselbe Editor wie auf macOS, Linux, Android und ChromeOS.',
+  },
+  {
+    question: 'Worin unterscheidet sich LocalPDF von Smallpdf oder Adobe Acrobat?',
+    answer:
+      'Zwei Punkte: Erstens läuft die PDF-Verarbeitung auf deinem Gerät statt auf einem Server. Zweitens arbeitet LocalPDF wie ein Schreibtisch mit mehreren Dokumenten – du kannst Seiten zwischen geöffneten PDFs ziehen, statt für jeden Schritt eine neue Seite hochzuladen.',
+  },
+];
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'LocalPDF',
+    url: 'https://localpdf.online/',
+    inLanguage: 'de',
+    description,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: 'LocalPDF Pro',
+    description: 'Einmalige Pro-Lizenz: unbegrenzte Downloads, größere Dateien, voller Studio-Zugang.',
+    brand: { '@type': 'Brand', name: 'LocalPDF' },
+    offers: {
+      '@type': 'Offer',
+      price: '9.50',
+      priceCurrency: 'USD',
+      availability: 'https://schema.org/InStock',
+      url: canonical,
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+    })),
+  },
+];
+
+const hreflangs = [
+  { hreflang: 'en', href: 'https://localpdf.online/' },
+  { hreflang: 'de', href: 'https://localpdf.online/de' },
+  { hreflang: 'ja', href: 'https://localpdf.online/ja' },
+  { hreflang: 'zh', href: 'https://localpdf.online/zh' },
+  { hreflang: 'x-default', href: 'https://localpdf.online/' },
+];
+---
+
+<MarketingLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  image={image}
+  imageAlt={imageAlt}
+  schema={schema}
+  hreflangs={hreflangs}
+  lang="de"
+>
+  <div class="page-shell">
+    <section class="hero section">
+      <span class="eyebrow">PDF lokal bearbeiten – dein Gerät, dein Dokument</span>
+      <h1>PDF lokal bearbeiten – ohne Upload, ohne Konto</h1>
+      <p class="hero-text">
+        Text ändern, Dokumente zusammenfügen, Scans per OCR lesbar machen, komprimieren und
+        konvertieren – alles im Browser. Die Datei bleibt auf deinem Gerät und wird nicht an einen
+        Verarbeitungsserver geschickt. Seiten lassen sich zwischen geöffneten PDFs ziehen, wie
+        Papier auf einem Schreibtisch.
+      </p>
+      <div class="cta-row">
+        <a href={appUrl} class="btn-primary">LocalPDF öffnen – kostenlos</a>
+        <a href="#werkzeuge" class="btn-secondary">Werkzeuge ansehen</a>
+      </div>
+      <div class="tags">
+        <span class="tag">Kein Upload</span>
+        <span class="tag">Ohne Konto</span>
+        <span class="tag">Funktioniert offline</span>
+        <span class="tag">Pro einmalig $9.50</span>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Was „PDF lokal“ hier wirklich heißt</h2>
+      <p class="section-intro">
+        Viele Anbieter nennen sich privat und laden die Datei trotzdem auf einen Server. Hier ist
+        der Unterschied nachprüfbar: das Dokument wird im Tab gelesen und verarbeitet.
+      </p>
+      <div class="card-grid">
+        <div class="card">
+          <h3>Die Datei bleibt im Tab</h3>
+          <p>
+            Du wählst ein PDF von deinem Gerät, es wird in den Browser-Speicher gelesen, und die
+            Verarbeitung läuft in einem Web Worker. Es gibt keine Anfrage, die dein Dokument
+            enthält.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Kein Konto, kein Wasserzeichen</h3>
+          <p>
+            Alle Werkzeuge sind kostenlos nutzbar, ohne Registrierung. Der kostenlose Tarif erlaubt
+            {FREE_DAILY_FILE_LIMIT} Downloads pro Tag; Pro für einmalig $9.50 hebt dieses Limit auf.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Offline weiterarbeiten</h3>
+          <p>
+            Nach dem ersten Laden läuft die Verarbeitung über WebAssembly lokal weiter. Bearbeiten,
+            Zusammenfügen, OCR und Komprimieren funktionieren auch ohne Verbindung.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="werkzeuge">
+      <span class="eyebrow">Werkzeuge</span>
+      <h2 class="section-title">Der komplette PDF-Werkzeugkasten auf deinem Gerät</h2>
+      <p class="section-intro">
+        Jedes Werkzeug öffnet denselben Arbeitsbereich. Du kannst mehrere Dokumente parallel offen
+        halten und Seiten zwischen ihnen verschieben.
+      </p>
+      <div class="toolkit">
+        {CATEGORIES_DE.map((category) => (
+          <div class="category">
+            <div class="category-head">
+              <span class="category-icon" set:html={ICONS[category.icon]} />
+              <h3>{category.name}</h3>
+            </div>
+            <ul class="tool-list">
+              {category.tools.map((tool) => (
+                <li>
+                  <a href={getToolHref(tool.id)}>{tool.name}</a>
+                  <span>{tool.desc}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">In drei Schritten zum Ergebnis</h2>
+      <ol class="steps">
+        <li>
+          <strong>PDF öffnen</strong>
+          <span>Datei in den Browser ziehen – sie bleibt auf dem Gerät, kein Upload.</span>
+        </li>
+        <li>
+          <strong>Bearbeiten</strong>
+          <span>Text ändern, Seiten ziehen, zusammenfügen, OCR laufen lassen, komprimieren.</span>
+        </li>
+        <li>
+          <strong>Exportieren</strong>
+          <span>Fertiges PDF herunterladen. Kein Konto, keine Kopie auf einem Server.</span>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Häufige Fragen</h2>
+      <div class="faq">
+        {faqs.map((faq) => (
+          <details>
+            <summary>{faq.question}</summary>
+            <p>{faq.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="section final-cta">
+      <h2 class="section-title">Einmal $9.50, kein Abo</h2>
+      <p class="section-intro">
+        Pro hebt das Download-Limit auf und erlaubt größere Dateien – eine Zahlung, keine
+        Verlängerung, nichts zu kündigen. Alle PDF-Werkzeuge bleiben auch kostenlos nutzbar.
+      </p>
+      <div class="cta-row">
+        <a href={appUrl} class="btn-primary">Jetzt lokal bearbeiten</a>
+        <a href="/pricing" class="btn-secondary">Preise ansehen</a>
+      </div>
+      <p class="fineprint">
+        Hosting, Analyse und Zahlungsabwicklung laufen über normale Web-Infrastruktur. Die
+        PDF-Verarbeitung selbst findet in deinem Browser statt.
+      </p>
+    </section>
+  </div>
+</MarketingLayout>
+
+<style>
+  .hero {
+    max-width: 820px;
+  }
+
+  .hero-text {
+    margin: 0 0 1.5rem;
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: var(--ink-2, #4a4a4a);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.4rem;
+  }
+
+  .tag {
+    border: 1px solid var(--line, #ddd6c8);
+    border-radius: 999px;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.82rem;
+    background: var(--surface, #fffdf9);
+  }
+
+  .toolkit {
+    display: grid;
+    gap: 1.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    margin-top: 2rem;
+  }
+
+  .category-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .category-head h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .category-icon {
+    display: inline-flex;
+    width: 22px;
+    height: 22px;
+  }
+
+  .category-icon :global(svg) {
+    width: 22px;
+    height: 22px;
+  }
+
+  .tool-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .tool-list a {
+    font-weight: 600;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .tool-list a:hover {
+    text-decoration: underline;
+  }
+
+  .tool-list span {
+    display: block;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--ink-2, #5a5a5a);
+  }
+
+  .steps {
+    list-style: none;
+    counter-reset: step;
+    display: grid;
+    gap: 1rem;
+    margin: 2rem 0 0;
+    padding: 0;
+  }
+
+  .steps li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    gap: 0.15rem 0.9rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--line, #ddd6c8);
+    border-radius: 14px;
+    background: var(--surface, #fffdf9);
+  }
+
+  .steps li::before {
+    content: counter(step);
+    grid-row: span 2;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: var(--accent, #16161a);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .steps strong {
+    font-size: 1rem;
+  }
+
+  .steps span {
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--ink-2, #5a5a5a);
+  }
+
+  .faq {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 1.75rem;
+  }
+
+  .faq details {
+    border: 1px solid var(--line, #ddd6c8);
+    border-radius: 12px;
+    background: var(--surface, #fffdf9);
+    padding: 0.9rem 1.05rem;
+  }
+
+  .faq summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .faq p {
+    margin: 0.6rem 0 0;
+    line-height: 1.6;
+  }
+
+  .final-cta {
+    border: 1px solid var(--line, #ddd6c8);
+    border-radius: 18px;
+    padding: 2rem;
+    background: var(--surface, #fffdf9);
+  }
+
+  .fineprint {
+    margin-top: 1.2rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--ink-2, #6a6a6a);
+    max-width: 62ch;
+  }
+
+  @media (max-width: 640px) {
+    .final-cta {
+      padding: 1.4rem;
+    }
+  }
+</style>

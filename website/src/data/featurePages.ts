@@ -52,6 +52,14 @@ export interface FeaturePageData {
     question: string;
     answer: string;
   }>;
+  /**
+   * Extra answer-first sections rendered as H2 blocks. Use them when search demand asks a
+   * concrete question ("without uploading", "is there a limit?") that the fixed layout cannot carry.
+   */
+  sections?: Array<{
+    title: string;
+    paragraphs: string[];
+  }>;
   /** "Which jobs this covers" block. Keep the copy written for the reader, never for the crawler. */
   intentSection?: {
     title: string;

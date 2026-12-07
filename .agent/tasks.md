@@ -2,6 +2,31 @@
 
 Last updated: 2026-12-07
 
+## Сессия 2026-12-07 (37) — merge-ответы по радару + немецкий лендинг
+
+Владелец выбрал «Оба, merge первым» по недельному радару спроса.
+
+### Что изменено
+
+- `website/src/data/featurePages.ts`: новое необязательное поле `sections?: Array<{ title: string; paragraphs: string[] }>`.
+- `website/src/components/marketing/FeaturePageTemplate.astro`: рендер каждого `sections`-блока отдельной H2-секцией между «What you can do here» и `intentSection`.
+- `website/src/data/features/merge-pdf.ts`: три секции — «Merge without uploading», «Is there a limit?» (мердж не ограничен, 3 скачивания/сутки бесплатно, Pro $9.50, 25→200 МБ, 200→2000 страниц), «Check it yourself in the Network tab»; в `blogLinks` добавлены compress/split.
+- `website/src/pages/de.astro` (новый): немецкий лендинг — H1 «PDF lokal bearbeiten – ohne Upload, ohne Konto», три карточки «что значит локально», каталог из `CATEGORIES_DE`, три шага, 6 FAQ, финальный CTA; JSON-LD WebSite + Product ($9.50) + FAQPage.
+- `website/src/pages/index.astro`, `ja.astro`, `zh.astro`: в hreflang добавлен `de`; `MarketingLayout.astro` редиректит сохранённый язык `de` на `/de`; `SiteHeader.astro` — пункт «Deutsch» и метка DE.
+- Запись changelog 2026-12-07 про немецкую страницу и merge-раздел.
+
+### Проверено
+
+- `npm run build:web` — 87 страниц (было 86); `de.html` в sitemap-0.xml, `<html lang="de">`, hreflang en/de/ja/zh/x-default, один FAQPage.
+- Chromium, 1280 и 390: `/de` и `/features/merge-pdf` — 0 ошибок страницы, нет горизонтального скролла; на merge появились H2 «Merge without uploading», «Is there a limit?», «Check it yourself in the Network tab».
+- `npm run audit:seo` — passed (до `seo:lastmod` остаётся stale по `/features`, `/features/merge-pdf`, `/refund-policy`, `/terms`).
+
+### Осталось
+
+- Немецкий текст вычитан мной, не носителем — перед рекламой стоит показать человеку.
+- `/de` без собственных скриншотов/видео (только текстовые блоки) — при желании добавить демо-клип.
+- Фиксы ещё не запушены (ждут OK вместе с `c5b6c37`).
+
 ## Сессия 2026-12-07 (36) — годовая подписка снята, единственный оффер $9.50
 
 Владелец: «пуши. и я удалил продукт за 39.99 на год».

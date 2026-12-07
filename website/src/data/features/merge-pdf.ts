@@ -63,6 +63,29 @@ export const merge_pdf: FeaturePageData = {
         answer: 'No. Everything stays in your browser. Files are loaded from your device and merged locally — nothing is sent to a server.',
       },
     ],
+    sections: [
+      {
+        title: 'Merge without uploading',
+        paragraphs: [
+          'Drop the files into Merge PDF and the browser reads them from your disk, then a Web Worker merges them in the same tab. No request leaves the page with your document inside it.',
+          'Upload-based tools work the other way round: the file travels to a server, the result comes back, and a copy of your packet lives on that server until someone deletes it. Here the merged PDF is assembled from bytes that are already in memory.',
+        ],
+      },
+      {
+        title: 'Is there a limit?',
+        paragraphs: [
+          'Merging is not capped: no limit on the number of merges, no page counter, no account, no watermark. The limit sits on exporting files — the free plan includes 3 downloads per day.',
+          'Pro costs $9.50 once and removes the download cap; it also raises the per-file ceiling from 25 MB to 200 MB and from 200 to 2000 pages per file. There is no subscription, no renewal and nothing to cancel.',
+        ],
+      },
+      {
+        title: 'Check it yourself in the Network tab',
+        paragraphs: [
+          'Open your browser developer tools, switch to Network, then merge two PDFs. The list fills with the page\'s own assets, but no request carries your document — the file never shows up in a request body.',
+          'For a harder test: load LocalPDF once, disconnect the network, and merge again. The tool keeps working because the engine already runs on your device.',
+        ],
+      },
+    ],
     intentSection: {
       title: 'Merge jobs',
       intro: 'Merging is the job of rebuilding a packet: pull pages from several files, put them in the order you want, and export one PDF.',
@@ -82,6 +105,8 @@ export const merge_pdf: FeaturePageData = {
       ],
     },
     blogLinks: [
+      { href: '/features/compress-pdf', title: 'Compress the merged packet' },
+      { href: '/features/split-pdf', title: 'Split pages back out' },
       { href: '/use-cases/lawyers', title: 'PDF workflows for lawyers' },
       { href: '/use-cases/accountants', title: 'PDF workflows for accountants' },
     ],

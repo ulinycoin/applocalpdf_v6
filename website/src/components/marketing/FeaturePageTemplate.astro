@@ -472,6 +472,13 @@ const schema = [
       </div>
     </section>
 
+    {page.sections?.map((section, index) => (
+      <section class="section" aria-labelledby={`extra-section-${index}`}>
+        <h2 class="section-title" id={`extra-section-${index}`}>{section.title}</h2>
+        {section.paragraphs.map((paragraph) => <p class="section-intro">{paragraph}</p>)}
+      </section>
+    ))}
+
     {page.intentSection && (
       <section class="section">
         <h2 class="section-title">{page.intentSection.title}</h2>
