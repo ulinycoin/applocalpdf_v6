@@ -14,7 +14,7 @@ const npmUrl = 'https://www.npmjs.com/package/localpdf-mcp';
 const tools = [
   { name: 'pdf_inspect', does: 'page count, size, encryption flag, producer', returns: 'metadata only' },
   { name: 'pdf_meta', does: 'full info dictionary, XMP, attachments, annotations, incremental saves', returns: 'metadata only' },
-  { name: 'pdf_shapes', does: 'fills and images in paint order, text still copied from under them', returns: 'rectangles, hidden-text candidates' },
+  { name: 'pdf_shapes', does: 'fills and images in paint order; candidate text under a filled area', returns: 'rectangles, hidden-text candidates, pages flagged approximate' },
   { name: 'pdf_merge', does: 'concatenate 2+ PDFs in order', returns: 'out path, pages, sha256' },
   { name: 'pdf_split', does: 'each requested page into its own file', returns: 'file list with per-file sha256' },
   { name: 'pdf_compress', does: 'structural resave with object streams', returns: 'before/after bytes, real %' },
