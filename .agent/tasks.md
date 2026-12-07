@@ -50,6 +50,13 @@ Last updated: 2026-12-07
 - Чистка красит плашку белым: если плашка была чёрной, вид файла меняется (текст удалён, но рамка станет белой).
 - Не запушено; ждёт OK вместе с `c5b6c37` и `7e7c99f`.
 
+## Сессия 2026-12-07 (39) — Privacy Check падал на реальных PDF
+
+- Живой файл владельца («Check failed · Expected instance of e, but got instance of e») вскрыл баг нового чекера: `pageContent` просил `/Contents` как `PDFArray`, а pdf-lib кидает `UnexpectedObjectTypeError`, если там одиночный stream-ref (Chrome, сканеры, конвертеры). В минифицированном бандле оба класса называются `e`.
+- Фикс `f4ff749`: `/Contents` разбирается вручную (stream | ref | array), недекодируемые фильтры пропускаются, `imageResourceNames` больше не использует типизированные `lookup` (падал на странице без XObject).
+- Регрессии: Chrome-style PDF (одиночный stream-ref) в `src/services/pdf/redaction-check/audit.test.ts` и `src/services/pdf/privacy-audit/audit.test.ts`, оба зелёные.
+- Проверено: `npx tsc --noEmit` 0, `npm test` 634/634, `npm run build` exit 0, `audit:workerization:strict` 0, `billing:preflight` exit 0; в браузере на локальной сборке тот самый Chrome-PDF проходит вместо ошибки.
+
 ## Сессия 2026-12-07 (37) — merge-ответы по радару + немецкий лендинг
 
 Владелец выбрал «Оба, merge первым» по недельному радару спроса.
