@@ -155,6 +155,14 @@ export class PostHogTelemetrySink implements TelemetrySink {
           reason: event.reason,
         });
         break;
+      case 'MCP_INSTALL_INTENT':
+        posthogCapture('mcp_install_intent', {
+          run_id: event.runId,
+          surface: event.surface,
+          action: event.action,
+          ...(event.command ? { command: event.command } : {}),
+        });
+        break;
       case 'STUDIO_EDIT_TOOL_SELECTED':
         posthogCapture('studio_edit_tool_selected', {
           run_id: event.runId,

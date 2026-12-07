@@ -50,6 +50,16 @@ Last updated: 2026-12-07
 - Чистка красит плашку белым: если плашка была чёрной, вид файла меняется (текст удалён, но рамка станет белой).
 - Не запушено; ждёт OK вместе с `c5b6c37` и `7e7c99f`.
 
+## Сессия 2026-12-07 (40) — подключение агента внутри Studio
+
+- Владелец попросил сделать как у Vercel «Onboard Your Agent»: панель подключения по MCP с промптом, плюс явное объяснение, что файл не покидает устройство.
+- Новая панель `src/v6/components/Studio/convert/StudioAgentPanel.tsx`: команда `claude mcp add localpdf -- npx -y localpdf-mcp`, JSON-конфиг для Cursor/Claude Desktop, готовый промпт, список 7 инструментов, Copy с фолбэком и «Copied».
+- Вход: пункт **Agent** в рельсе (`StudioToolRail`), доступен без загруженного файла (`requiresFiles: false`); `StudioShell` открывает оверлей `agent`.
+- Приватность сформулирована в панели: сервер стартует локально, файлы читает с диска, аккаунта и API-ключа нет, запроса с документом нет — проверяется в Network.
+- Тексты вынесены в `shared/agent-onboarding.ts` (UI не должен тянуть `services/*` — strict-аудит), тесты `test/agent-onboarding.test.ts` закрепляют команду, конфиг, промпт («Do not modify the original file») и семь инструментов.
+- Событие `MCP_INSTALL_INTENT` (`surface: 'studio'`, `action: copy_command|copy_prompt|open_docs`, `command` только для копий) уходит в PostHog как `mcp_install_intent` — то же имя, что на сайте.
+- Проверено: `npx tsc --noEmit` 0, `npm test` 635/635, `npm run build` exit 0, в браузере на 1280 и 390 панель открывается, Copy кладёт команду в буфер, ровно одно событие `mcp_install_intent`, 0 ошибок страницы.
+
 ## Сессия 2026-12-07 (39) — Privacy Check падал на реальных PDF
 
 - Живой файл владельца («Check failed · Expected instance of e, but got instance of e») вскрыл баг нового чекера: `pageContent` просил `/Contents` как `PDFArray`, а pdf-lib кидает `UnexpectedObjectTypeError`, если там одиночный stream-ref (Chrome, сканеры, конвертеры). В минифицированном бандле оба класса называются `e`.

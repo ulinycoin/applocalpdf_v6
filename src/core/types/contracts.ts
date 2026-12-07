@@ -373,6 +373,14 @@ export type RunnerTelemetryEvent =
   | { type: 'UI_UPSELL_SHOWN'; runId: string; toolId: string; reason: string }
   | { type: 'UI_TOAST_DEDUPED'; runId: string; toolId: string; key: string; suppressedCount: number }
   | { type: 'UI_UPSELL_CTA_CLICKED'; runId: string; toolId: string; destination: string }
+  | {
+    type: 'MCP_INSTALL_INTENT';
+    runId: string;
+    toolId: string;
+    surface: 'studio';
+    action: 'copy_command' | 'copy_prompt' | 'open_docs';
+    command?: 'claude_mcp_add' | 'npx';
+  }
   | { type: 'UI_PREVIEW_RENDERED'; runId: string; toolId: string; fileId: string; durationMs: number; pageCount?: number }
   | { type: 'UI_PREVIEW_ERROR'; runId: string; toolId: string; fileId: string; message: string }
   | { type: 'STUDIO_EDIT_GUARDRAIL'; runId: string; toolId: string; fileId: string; pageIndex: number; code?: string; message: string }

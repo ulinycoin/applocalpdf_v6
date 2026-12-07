@@ -17,6 +17,8 @@ interface RailToolItem {
     icon: LinearIconName;
     label: string;
     description?: string;
+    /** Agent connection is a setup task: it is useful before any document exists. */
+    requiresFiles?: boolean;
 }
 
 export interface StudioToolRailProps {
@@ -64,6 +66,7 @@ const CONVERT_TOOLS: RailToolItem[] = [
 const UTILITY_TOOLS: RailToolItem[] = [
     { tool: 'pdf-info', icon: 'file-input', label: 'PDF Info', description: 'Inspect pages, PDF version, encryption, fonts, and metadata locally' },
     { tool: 'privacy-audit', icon: 'lock', label: 'Privacy Check', description: 'Find contact details, payment numbers and hidden metadata before you share a file' },
+    { tool: 'agent', icon: 'cursor', label: 'Agent', description: 'Connect Claude Code, Cursor or another MCP client to your local PDFs', requiresFiles: false },
 ];
 
 function RailButton({
@@ -228,7 +231,7 @@ function StudioToolList({
                         label={item.label}
                         description={item.description}
                         activeTool={activeTool}
-                        disabled={!hasFiles}
+                        disabled={!hasFiles && item.requiresFiles !== false}
                         onClick={() => { selectTool(item.tool); }}
                     />
                 ))}
@@ -244,7 +247,7 @@ function StudioToolList({
                         label={item.label}
                         description={item.description}
                         activeTool={activeTool}
-                        disabled={!hasFiles}
+                        disabled={!hasFiles && item.requiresFiles !== false}
                         onClick={() => { selectTool(item.tool); }}
                     />
                 ))}
@@ -260,7 +263,7 @@ function StudioToolList({
                         label={item.label}
                         description={item.description}
                         activeTool={activeTool}
-                        disabled={!hasFiles}
+                        disabled={!hasFiles && item.requiresFiles !== false}
                         onClick={() => { selectTool(item.tool); }}
                     />
                 ))}

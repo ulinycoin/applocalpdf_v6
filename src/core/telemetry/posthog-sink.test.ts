@@ -530,3 +530,53 @@ test('a throwing reporter cannot break the caller', () => {
     }
   }
 });
+
+test('MCP_INSTALL_INTENT reaches PostHog as mcp_install_intent, with a command only when copied', () => {
+  const calls: Array<{ event: string; properties?: Record<string, unknown> }> = [];
+  const globalWindow = globalThis as any;
+  const originalWindow = globalWindow.window;
+  globalWindow.window = {
+    posthog: {
+      capture: (event: string, properties?: Record<string, unknown>) => {
+        calls.push({ event, properties });
+      },
+    },
+  };
+
+  try {
+    const sink = new PostHogTelemetrySink();
+
+    sink.track({
+      type: 'MCP_INSTALL_INTENT',
+      runId: 'run-1',
+      toolId: 'studio.agent',
+      surface: 'studio',
+      action: 'copy_command',
+      command: 'claude_mcp_add',
+    });
+    sink.track({
+      type: 'MCP_INSTALL_INTENT',
+      runId: 'run-2',
+      toolId: 'studio.agent',
+      surface: 'studio',
+      action: 'copy_prompt',
+    });
+
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0]?.event, 'mcp_install_intent');
+    assert.deepEqual(calls[0]?.properties, {
+      run_id: 'run-1',
+      surface: 'studio',
+      action: 'copy_command',
+      command: 'claude_mcp_add',
+    });
+    assert.equal(calls[1]?.event, 'mcp_install_intent');
+    assert.equal('command' in (calls[1]?.properties ?? {}), false);
+  } finally {
+    if (originalWindow === undefined) {
+      delete globalWindow.window;
+    } else {
+      globalWindow.window = originalWindow;
+    }
+  }
+});

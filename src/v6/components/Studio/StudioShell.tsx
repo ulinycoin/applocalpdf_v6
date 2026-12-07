@@ -55,6 +55,11 @@ const StudioPrivacyAuditPanelLazy = lazy(async () => {
     return { default: m.StudioPrivacyAuditPanel };
 });
 
+const StudioAgentPanelLazy = lazy(async () => {
+    const m = await import('./convert/StudioAgentPanel');
+    return { default: m.StudioAgentPanel };
+});
+
 export interface StudioShellProps {
     onFilesDropped?: (files: File[]) => void;
 }
@@ -503,7 +508,7 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
     }, []);
 
     // Active tool overlay — 'edit' or convert tool id
-    type OverlayMode = 'edit' | StudioConvertToolId | 'privacy-audit';
+    type OverlayMode = 'edit' | StudioConvertToolId | 'privacy-audit' | 'agent';
     const [overlayMode, setOverlayMode] = useState<OverlayMode | null>(null);
     const [paywallReason, setPaywallReason] = useState<string | null>(null);
     const [uploadAttention, setUploadAttention] = useState(false);
@@ -684,6 +689,11 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
     }, [hasFiles, setInteractionMode]);
 
     const handleToolClick = useCallback((tool: string) => {
+        // Connecting an agent is setup, not a document job: it opens without a file on the canvas.
+        if (tool === 'agent') {
+            setOverlayMode('agent');
+            return;
+        }
         const billingContext = runtime.billing.getContext();
         const editToolIds: string[] = CANVAS_EDIT_TOOLS;
 
@@ -1941,6 +1951,8 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
                                 ? <AutoTocStudioPanelLazy onClose={handleOverlayClose} inputFileId={activeDocument?.pages[0]?.fileId ?? ''} fileName={activeDocument?.name ?? 'document.pdf'} runtime={runtime} />
                                 : overlayMode === 'pdf-info'
                                     ? <PdfInfoStudioPanelLazy onClose={handleOverlayClose} inputFileId={activeDocument?.pages[0]?.fileId ?? ''} fileName={activeDocument?.name ?? 'document.pdf'} runtime={runtime} />
+                                    : overlayMode === 'agent'
+                                    ? <StudioAgentPanelLazy onClose={handleOverlayClose} runtime={runtime} />
                                     : overlayMode === 'privacy-audit'
                                         ? <StudioPrivacyAuditPanelLazy onClose={handleOverlayClose} inputFileId={activeDocument?.pages[0]?.fileId ?? ''} fileName={activeDocument?.name ?? 'document.pdf'} runtime={runtime} onCleanResult={handlePrivacyCleanResult} plan={billingContext.plan} />
                                         : <StudioConvertWorkspace onClose={handleOverlayClose} initialTool={overlayMode} />

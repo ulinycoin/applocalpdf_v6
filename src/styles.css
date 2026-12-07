@@ -9309,3 +9309,189 @@ textarea:focus-visible {
   color: var(--muted);
   font-size: 0.78rem;
 }
+
+/* ---- Studio: Connect an agent ------------------------------------------------
+   The MCP server runs on the user's machine, so the panel's job is to hand over
+   two copyable blocks and to state the privacy promise without marketing fluff. */
+.agent-privacy {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-2);
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+
+.agent-privacy strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.agent-privacy p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.agent-privacy p:last-child {
+  margin-bottom: 0;
+}
+
+.agent-privacy code {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--bg-3, rgba(0, 0, 0, 0.05));
+}
+
+.agent-step {
+  border-top: 1px solid var(--border);
+  padding: 18px 0;
+}
+
+.agent-step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.agent-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--accent);
+  color: #fff;
+  flex: none;
+}
+
+.agent-step-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.agent-step-note {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.agent-code {
+  position: relative;
+  border-radius: 10px;
+  background: #16161a;
+  color: #f5f2ea;
+  padding: 12px 132px 12px 14px;
+}
+
+.agent-code pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.agent-code code {
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  padding: 0;
+}
+
+.agent-copy {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f2ea;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.agent-copy:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.agent-copy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.agent-details {
+  margin-top: 10px;
+}
+
+.agent-details summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.agent-details .agent-step-note {
+  margin: 10px 0 8px;
+}
+
+.agent-tools {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.agent-tools li {
+  display: grid;
+  grid-template-columns: minmax(88px, max-content) 1fr;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.agent-tools code {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.agent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+
+@media (max-width: 640px) {
+  .agent-code {
+    padding: 52px 14px 14px;
+  }
+
+  .agent-copy {
+    top: 10px;
+    right: auto;
+    left: 10px;
+  }
+
+  .agent-tools li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

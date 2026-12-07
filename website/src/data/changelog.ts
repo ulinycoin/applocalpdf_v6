@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-07',
+    title: 'Connect your own agent from inside Studio',
+    summary:
+      'Claude Code, Cursor and other MCP clients can work with your PDFs through a server that runs on your machine. Studio now shows the command, a starting prompt and what the agent may touch.',
+    items: [
+      'A new Agent panel in the Studio rail: copy the install command, copy a ready prompt, read the list of tools.',
+      'The panel states the privacy model in plain words: the server starts on your computer, there is no account and no API key, and your file never reaches our servers.',
+      'The same panel works before you upload anything, so setting up an agent is not tied to a document.',
+    ],
+    links: [{ label: 'PDF MCP server', href: '/pdf-mcp-server' }],
+  },
+  {
+    date: '2026-12-07',
     title: 'Privacy Check now tells you whether covered text still copies',
     summary:
       'Text under a black box usually stays in the file. Privacy Check now finds it, names the page and the words, and cleaning removes it before the file goes on.',
