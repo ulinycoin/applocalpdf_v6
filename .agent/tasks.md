@@ -56,20 +56,23 @@ Last updated: 2026-12-07
 - Оба сделаны в `/Users/aleksejs/Desktop/localpdf-mcp` на чистом JS (pdf-lib + pdfjs), без pymupdf: нативная зависимость сломала бы обещание «ставится одним npx, без сети».
 - `src/analysis.mjs`: `pdf_meta` (полный info-словарь, XMP, вложения с размерами и sha256 после распаковки Flate, аннотации, поля форм, число инкрементальных сохранений, версия из шапки) и `pdf_shapes` (заливки и картинки в порядке отрисовки через operator list pdfjs, кандидаты «текст под фигурой, нарисованной позже», `z_order: known|approximate`).
 - Найдено и исправлено по ходу: pdf-lib hex-строки надо декодировать `decodeText()`, pdfjs 4+ слил path-операторы в `constructPath` с bbox в `args[2]`, цвета приходят CSS-строками, `item.width` уже в user space, и порядок перемножения матриц CTM был перевёрнут (картинка уезжала за страницу).
-- Тесты: `test/analysis.mjs` — 5/5 (заливка над текстом, текст поверх заливки → 0, картинка над текстом, метаданные + вложение, битый файл); `test/mcp-client.mjs` проверяет оба инструмента по MCP и список из 9 имён.
-- Версия пакета 0.1.7 (package.json, server.json, README), публикация — по слову владельца.
+- Тесты: `test/analysis.mjs` — 10/10 (заливка над текстом; текст поверх заливки → 0; картинка над текстом; кольцо с противоположным обходом; плита с одинаковым обходом по nonzero; рамка из четырёх полос; метаданные + вложение; битый файл; зашифрованный файл), `test/mcp-client.mjs` проверяет оба инструмента по MCP и список из 9 имён.
+- По замечаниям владельца: зашифрованный файл больше не выдаёт `readable:true` с мусором вместо метаданных; фигура считается укрытием только если центр текста внутри реально закрашенной области (`fill_ratio`), а правило заливки берётся из оператора — nonzero для `f`/`B`, even-odd для `f*`/`B*` (`fill_rule` в ответе).
+- Версия пакета 0.1.7 (package.json, server.json, README); опубликовано: npm `localpdf-mcp@0.1.7` (latest) и MCP Registry `io.github.ulinycoin/localpdf-mcp` 0.1.7 (`isLatest: true`, workflow `publish-registry` run 47915764560 success). Репозиторий пакета запушен `924f18a..60b10ab`.
 - В приложении и на сайте: `shared/agent-onboarding.ts` и тест обновлены до девяти инструментов, `/pdf-mcp-server` и AI-файлы (`llms.txt`, `llm.txt`, `localpdf-ai.md`, `index-ai.md`, `pdf-mcp-server-ai.md`) переведены на «nine tools», запись в changelog.
-- Проверено: `test:all` (manifest, usage, smoke 12/12, MCP transport с новыми тулами, OCR, analysis 5/5), `test:offline` 12/12 под deny-net, в приложении `npm test` 635/635, `build:web` 88 страниц, `audit:seo` passed, `pdf_meta` на реальном Chrome-PDF читает Creator/Producer/версию 1.4.
+- Проверено: `test:all` (manifest, usage, smoke 12/12, MCP transport с новыми тулами, OCR, analysis 10/10), `test:offline` 12/12 под deny-net, в приложении `npm test` 635/635, `build:web` 88 страниц, `audit:seo` passed, `pdf_meta` на реальном Chrome-PDF читает Creator/Producer/версию 1.4.
+- Прод после пуша (`4755902..e33692b`): `/pdf-mcp-server` отдаёт честную формулировку про `pdf_shapes` («candidate text under a filled area», «pages flagged approximate»), `/changelog` содержит запись «The MCP server can now show what hides inside a PDF», панель Agent в `/app/studio` показывает 9 инструментов, 0 ошибок страницы.
+- Остаётся: z-order честен только при совпадении числа глифов и извлечённых символов; лигатуры и мягкие переносы уводят страницу в `approximate` (кандидатов нет). Нормальное решение — привязка символа к оператору через глиф-иды шрифта, ~день.
 
 ## Сессия 2026-12-07 (40) — подключение агента внутри Studio
 
 - Владелец попросил сделать как у Vercel «Onboard Your Agent»: панель подключения по MCP с промптом, плюс явное объяснение, что файл не покидает устройство.
-- Новая панель `src/v6/components/Studio/convert/StudioAgentPanel.tsx`: команда `claude mcp add localpdf -- npx -y localpdf-mcp`, JSON-конфиг для Cursor/Claude Desktop, готовый промпт, список 7 инструментов, Copy с фолбэком и «Copied».
+- Новая панель `src/v6/components/Studio/convert/StudioAgentPanel.tsx`: команда `claude mcp add localpdf -- npx -y localpdf-mcp`, JSON-конфиг для Cursor/Claude Desktop, готовый промпт, список 9 инструментов, Copy с фолбэком и «Copied».
 - Вход: пункт **Agent** в рельсе (`StudioToolRail`), доступен без загруженного файла (`requiresFiles: false`); `StudioShell` открывает оверлей `agent`.
 - Приватность сформулирована в панели: сервер стартует локально, файлы читает с диска, аккаунта и API-ключа нет, запроса с документом нет — проверяется в Network.
 - Тексты вынесены в `shared/agent-onboarding.ts` (UI не должен тянуть `services/*` — strict-аудит), тесты `test/agent-onboarding.test.ts` закрепляют команду, конфиг, промпт («Do not modify the original file») и семь инструментов.
 - Событие `MCP_INSTALL_INTENT` (`surface: 'studio'`, `action: copy_command|copy_prompt|open_docs`, `command` только для копий) уходит в PostHog как `mcp_install_intent` — то же имя, что на сайте.
-- Проверено: `npx tsc --noEmit` 0, `npm test` 635/635, `npm run build` exit 0, в браузере на 1280 и 390 панель открывается, Copy кладёт команду в буфер, ровно одно событие `mcp_install_intent`, 0 ошибок страницы.
+- Проверено: `npx tsc --noEmit` 0, `npm test` 635/635, `npm run build` exit 0, в браузере на 1280 и 390 панель открывается, Copy кладёт команду в буфер, ровно одно событие `mcp_install_intent`, 0 ошибок страницы. Запушено `5138c7b` в `origin/main`.
 
 ## Сессия 2026-12-07 (39) — Privacy Check падал на реальных PDF
 
