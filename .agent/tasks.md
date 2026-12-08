@@ -64,6 +64,15 @@ Last updated: 2026-12-07
 - Прод после пуша (`4755902..e33692b`): `/pdf-mcp-server` отдаёт честную формулировку про `pdf_shapes` («candidate text under a filled area», «pages flagged approximate»), `/changelog` содержит запись «The MCP server can now show what hides inside a PDF», панель Agent в `/app/studio` показывает 9 инструментов, 0 ошибок страницы.
 - Остаётся: z-order честен только при совпадении числа глифов и извлечённых символов; лигатуры и мягкие переносы уводят страницу в `approximate` (кандидатов нет). Нормальное решение — привязка символа к оператору через глиф-иды шрифта, ~день.
 
+## Сессия 2026-12-08 (42) — мёртвые ветки page-limit пейвола удалены
+
+- Причина: `page_limit_25` физически недостижим — `maxPagesPerDocument` = `Number.POSITIVE_INFINITY` для Free и Pro (`src/app/platform/plan-limits.ts:26-27,31-32`), а `canUseDocumentWithPageCount`/`canAddDocumentToStudio` возвращают `allowed: true` (там же `:78-79`, `:92-97`). В PostHog за 20 дней 0 таких событий. Владелец дал OK через Аналитика (work W6).
+- Удалены не 4, а 6 вызовов `showStudioPaywall` с этим триггером: `src/v6/components/Studio/StudioShell.tsx:1074` (импорт файла), `:1269` (paste страниц), `:1493` (результаты инструмента), `src/v6/components/Studio/PageObject.tsx:195` (drag на другой документ), `src/v6/components/Studio/DetachedPageObject.tsx:84` (drop), `:126` (клик). Вместе с ними убраны ставшие неиспользуемыми импорты (`canAddDocumentToStudio`, `canUseDocumentWithPageCount`, `freePageLimitMessage`, `showStudioPaywall`) и локальные `nextPageCount`/`billingContext`.
+- Рабочие пейволы не тронуты: `daily_files_downloaded`, `ocr_trial_limit`, `ocr_pro_download`, `extract_images_pro`, `certificate_download`, `upgrade_pro`, пост-экспортный `export_success`/`studio_export_moment`.
+- Проверено: `npx tsc --noEmit` 0; `npm test` 635/635; `npm run build` exit 0 (55.18 с); eslint по трём файлам 0 ошибок (11 старых предупреждений); e2e `studio-workspace-limit` + `download-exit` — 5 passed (23.9 с). Прод после деплоя: 4 файла встают на канвас (`documents.length = 4`), 0 событий paywall/upsell, 0 видимых пейволов, ни один загруженный JS-чанк не содержит `page_limit_25`/`keep adding pages`, 0 ошибок страницы.
+- Объявлено, но не используется (не удалял, нужно отдельное решение): `workspace_limit_3` — 0 ссылок с `bcd86bc`; `upsell_guardrail` — только fallback-значение в `monetization-telemetry.ts:74` и `studio-paywall.ts:23`; `paywall_offer` — только в `activateProTrial` (`studio-paywall.ts:54+`), которая нигде не вызывается (trial снят); `freePageLimitMessage` — 0 вызовов; `canAddDocumentToStudio` и `canUseDocumentWithPageCount` — остались только в `plan-limits.test.ts`.
+- Деплой: коммит `4b3ee4d`, Vercel success, прод отдаёт `assets/index-BQ-xbY6K.js`. Наблюдение для Аналитика: объём `paywall_shown` не должен измениться, новых триггеров не появляется.
+
 ## Сессия 2026-12-07 (40) — подключение агента внутри Studio
 
 - Владелец попросил сделать как у Vercel «Onboard Your Agent»: панель подключения по MCP с промптом, плюс явное объяснение, что файл не покидает устройство.
