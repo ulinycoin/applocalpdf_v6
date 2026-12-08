@@ -5,8 +5,6 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import useImage from 'use-image';
 import { DetachedPageItem, StudioState, useStudioStore } from './studio-store';
 import { usePlatform } from '../../../app/react/platform-context';
-import { canUseDocumentWithPageCount, freePageLimitMessage } from '../../../app/platform/plan-limits';
-import { showStudioPaywall } from '../../../app/react/studio-paywall';
 import { useHistoryStore } from './store/history-store';
 
 interface DetachedPageObjectProps {
@@ -77,19 +75,6 @@ export const DetachedPageObject: React.FC<DetachedPageObjectProps> = ({ page }) 
         }
 
         if (targetDocId && targetDocNode) {
-            const targetDoc = useStudioStore.getState().documents.find((candidate) => candidate.id === targetDocId);
-            if (targetDoc) {
-                const pageCheck = canUseDocumentWithPageCount(runtime.billing.getContext(), targetDoc.pages.length + 1);
-                if (!pageCheck.allowed) {
-                    showStudioPaywall(
-                        runtime.telemetry,
-                        freePageLimitMessage('keep adding pages'),
-                        import.meta.env.VITE_BILLING_URL,
-                        { toolId: 'studio', trigger: 'page_limit_25' },
-                    );
-                    return;
-                }
-            }
             const transform = targetDocNode.getAbsoluteTransform().copy().invert();
             const localPos = transform.point(centerPos);
             const targetCol = Math.max(0, Math.min(gridColumns - 1, Math.round(localPos.x / STEP_X)));
@@ -118,19 +103,6 @@ export const DetachedPageObject: React.FC<DetachedPageObjectProps> = ({ page }) 
                 e.cancelBubble = true;
                 if (!activeDocumentId) {
                     return;
-                }
-                const targetDoc = useStudioStore.getState().documents.find((candidate) => candidate.id === activeDocumentId);
-                if (targetDoc) {
-                    const pageCheck = canUseDocumentWithPageCount(runtime.billing.getContext(), targetDoc.pages.length + 1);
-                    if (!pageCheck.allowed) {
-                        showStudioPaywall(
-                            runtime.telemetry,
-                            freePageLimitMessage('keep adding pages'),
-                            import.meta.env.VITE_BILLING_URL,
-                            { toolId: 'studio', trigger: 'page_limit_25' },
-                        );
-                        return;
-                    }
                 }
                 attachDetachedPage(page.id, activeDocumentId);
                 void createCheckpoint(runtime.vfs, 'move_page', 'Attached page to active workspace');

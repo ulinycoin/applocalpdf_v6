@@ -20,8 +20,6 @@ import { PASSWORD_PROTECTED_MESSAGE, importFailureMessage, isPasswordProtectedPd
 import { useProtectedPdfPrompt } from '../../studio/import/use-protected-pdf-prompt';
 import { decryptPdfInWorker } from '../../studio/import/decrypt-in-worker';
 import { StudioDialog } from './StudioDialog';
-import { canAddDocumentToStudio, canUseDocumentWithPageCount, freePageLimitMessage } from '../../../app/platform/plan-limits';
-import { showStudioPaywall } from '../../../app/react/studio-paywall';
 import { PaywallModal } from '../../../app/react/PaywallModal';
 import { useHistoryStore } from './store/history-store';
 import { getOrCreateFlowId } from '../../../app/platform/browser-context';
@@ -1069,20 +1067,6 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
                     }
                     const numPages = pdf.numPages;
 
-                    const documentCheck = canAddDocumentToStudio(billingContext, documents.length + committedDocs.length, numPages);
-                    if (!documentCheck.allowed) {
-                        showStudioPaywall(
-                            runtime.telemetry,
-                            freePageLimitMessage('open larger PDFs'),
-                            import.meta.env.VITE_BILLING_URL,
-                            { toolId: 'studio', trigger: 'page_limit_25' },
-                        );
-                        await pdf.destroy();
-                        await runtime.vfs.delete(entry.id).catch(() => undefined);
-                        writtenFileId = null;
-                        continue;
-                    }
-
                     // The workspace is placed from the page count the PDF declares, so the canvas can
                     // take the first page as soon as it is encoded instead of waiting for the last one.
                     const docId = crypto.randomUUID();
@@ -1255,19 +1239,6 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
         }
         const targetDoc = documents.find((doc) => doc.id === activeDocumentId);
         if (!targetDoc) {
-            return false;
-        }
-
-        const billingContext = runtime.billing.getContext();
-        const nextPageCount = targetDoc.pages.length + pageClipboardRef.current.length;
-        const pageCheck = canUseDocumentWithPageCount(billingContext, nextPageCount);
-        if (!pageCheck.allowed) {
-            showStudioPaywall(
-                runtime.telemetry,
-                freePageLimitMessage('keep adding pages'),
-                import.meta.env.VITE_BILLING_URL,
-                { toolId: 'studio', trigger: 'page_limit_25' },
-            );
             return false;
         }
 
@@ -1480,18 +1451,6 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
                     }
 
                     if (sourceDoc && toolResult.toolId === 'protect-pdf' && index > 0) {
-                        skippedOutputIds.push(outputIds[index]);
-                        continue;
-                    }
-
-                    const pageCheck = canUseDocumentWithPageCount(billingContext, rebuilt.pages.length);
-                    if (!pageCheck.allowed) {
-                        showStudioPaywall(
-                            runtime.telemetry,
-                            freePageLimitMessage('open larger PDFs'),
-                            import.meta.env.VITE_BILLING_URL,
-                            { toolId: 'studio', trigger: 'page_limit_25' },
-                        );
                         skippedOutputIds.push(outputIds[index]);
                         continue;
                     }

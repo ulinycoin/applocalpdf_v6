@@ -5,8 +5,6 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import useImage from 'use-image';
 import { PageItem, StudioDocument, StudioState, useStudioStore } from './studio-store';
 import { usePlatform } from '../../../app/react/platform-context';
-import { canUseDocumentWithPageCount, freePageLimitMessage } from '../../../app/platform/plan-limits';
-import { showStudioPaywall } from '../../../app/react/studio-paywall';
 import { useHistoryStore } from './store/history-store';
 import { acquirePageTile, quantizeTileWidth } from '../../studio/thumbnail/page-tile-cache';
 import {
@@ -190,16 +188,6 @@ export const PageObject: React.FC<PageObjectProps> = ({ page, docId, x, y, curre
         if (targetDocId && targetDocNode && !(targetDocId === docId && droppedOutsideSourceDoc)) {
             const targetDoc = documents.find((candidate) => candidate.id === targetDocId);
             if (targetDoc && targetDocId !== docId) {
-                const pageCheck = canUseDocumentWithPageCount(runtime.billing.getContext(), targetDoc.pages.length + 1);
-                if (!pageCheck.allowed) {
-                    showStudioPaywall(
-                        runtime.telemetry,
-                        freePageLimitMessage('keep adding pages'),
-                        import.meta.env.VITE_BILLING_URL,
-                        { toolId: 'studio', trigger: 'page_limit_25' },
-                    );
-                    return;
-                }
             }
 
             // Get local position relative to the target document
