@@ -7,7 +7,7 @@ Last updated: 2026-12-14
 Владелец: «делай» на предложение дожать z-order в `localpdf-mcp` через глиф-иды и убрать
 5-страничный гейт Auto-TOC (противоречил модели «обработка бесплатна, платишь за вынос файла»).
 
-### localpdf-mcp (0.1.8, коммит `398340c`, не опубликовано)
+### localpdf-mcp (0.1.8, коммит `398340c`, опубликовано)
 
 - `src/analysis.mjs`: `showText` больше не выравнивается по «число глифов = длина строки».
   Текст каждого глифа берётся из `glyph.unicode` (лигатура `fi`/`fl` даёт несколько символов),
@@ -22,8 +22,11 @@ Last updated: 2026-12-14
   `approximate` → теперь `known`; `rtl-arabic-chrome` и `image-only` честно остались
   `approximate`. Из ~30 PDF в `~/Downloads` почти все стали `known`, кроме сканов.
 - Версия поднята до 0.1.8 в `package.json`, `server.json`, README.
+- Опубликовано: npm `localpdf-mcp@0.1.8` (`latest`), MCP Registry
+  `io.github.ulinycoin/localpdf-mcp` 0.1.8 (`isLatest: true`, workflow `publish-registry`
+  run `49347302810` success); репозиторий запушен `60b10ab..398340c`.
 
-### LocalPDF (`48f7b25`)
+### LocalPDF (`48f7b25`, журнал `983f949`, запушено `7df9ad1..983f949`)
 
 - `src/plugins/auto-toc/ui/index.tsx`: удалён гейт `plan === 'basic' && pageCount > 5` и событие
   `app_upsell_shown` с `source: 'page_limit'`; процесс парсинга больше не блокируется, стена
@@ -38,11 +41,17 @@ Last updated: 2026-12-14
 - Chromium на локальной сборке (внешние запросы заблокированы): 7-страничный PDF запускает
   Auto-TOC и доходит до «Review Headings», ошибки «Free plan limited to 5 pages» нет,
   0 pageerror.
+- На компе нашлись два 8-страничных PDF (`ul-coin SIA/IIN DEKLARACIJA.pdf`,
+  `ma2092_iphone-14-pro-info.pdf`): старый код помечал все 8 страниц `approximate`, новый —
+  все 8 `known` (0 и 0 кандидатов, 22 фигуры у второго).
+- Прод: Vercel deployment `dpl_29zfqECyCHnj82SwzYEndnj6GreV` (commit `983f949`) — Ready;
+  `/app/studio` отдаёт `assets/index-C9x30hGc.js`, старой строки «Free plan limited to 5 pages»
+  в бандле нет; `/changelog` содержит запись «Auto-TOC works on free documents of any length»,
+  `/features/auto-toc-pdf` — 200.
 
 ### Осталось
 
-- Опубликовать `localpdf-mcp@0.1.8` (npm + MCP Registry) и запушить оба репозитория — ждёт OK.
-- Прислать 8-страничный PDF владельца для проверки `pdf_shapes` на реальном проблемном кейсе.
+- Открытых хвостов по этой задаче нет.
 
 ## Сессия 2026-12-07 (38) — проверка чужого «отредактированного» PDF
 
