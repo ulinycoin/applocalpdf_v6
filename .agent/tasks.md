@@ -1,6 +1,48 @@
 # Active Tasks
 
-Last updated: 2026-12-07
+Last updated: 2026-12-14
+
+## Сессия 2026-12-14 (43) — pdf_shapes по глифам + снят 5-страничный гейт Auto-TOC
+
+Владелец: «делай» на предложение дожать z-order в `localpdf-mcp` через глиф-иды и убрать
+5-страничный гейт Auto-TOC (противоречил модели «обработка бесплатна, платишь за вынос файла»).
+
+### localpdf-mcp (0.1.8, коммит `398340c`, не опубликовано)
+
+- `src/analysis.mjs`: `showText` больше не выравнивается по «число глифов = длина строки».
+  Текст каждого глифа берётся из `glyph.unicode` (лигатура `fi`/`fl` даёт несколько символов),
+  `getTextContent` вызывается с `disableNormalization: true`, поток символов сопоставляется с
+  `item.str` с пропуском синтетических пробелов и невидимых/внестраничных глифов. `z_order: 'known'`
+  ставится, когда все прогоны привязаны; `approximate` остаётся для bidi-текста и сканов.
+- `test/analysis.mjs` 12/12: добавлены лигатуры `fi`/`fl` через ToUnicode (текст под заливкой —
+  кандидат, текст поверх заливки — нет) и два раздельных прогона с синтетическим пробелом.
+- `npm run test:all` — exit 0; `npm run test:offline` — 12/12 под запретом сети.
+- На реальных файлах: фикстуры `international-invoice`, `multi-page-invoice`, `simple-invoice`,
+  `cff-pingfang-ja`, `complex-table`, `localpdf-demo-short`, `two-column-article` были
+  `approximate` → теперь `known`; `rtl-arabic-chrome` и `image-only` честно остались
+  `approximate`. Из ~30 PDF в `~/Downloads` почти все стали `known`, кроме сканов.
+- Версия поднята до 0.1.8 в `package.json`, `server.json`, README.
+
+### LocalPDF (`48f7b25`)
+
+- `src/plugins/auto-toc/ui/index.tsx`: удалён гейт `plan === 'basic' && pageCount > 5` и событие
+  `app_upsell_shown` с `source: 'page_limit'`; процесс парсинга больше не блокируется, стена
+  осталась только на скачивании (`daily-file-quota.ts`).
+- `website/src/data/changelog.ts`: запись 2026-12-14 «Auto-TOC works on free documents of any length».
+
+### Проверено
+
+- `npx tsc --noEmit` — 0; `npm test` — 635/635; `npm run build` — exit 0 (46.59 с);
+  `npm run build:web` — 88 страниц; `npm run audit:workerization:strict` — 0; eslint по
+  изменённому `auto-toc/ui/index.tsx` — 0 ошибок.
+- Chromium на локальной сборке (внешние запросы заблокированы): 7-страничный PDF запускает
+  Auto-TOC и доходит до «Review Headings», ошибки «Free plan limited to 5 pages» нет,
+  0 pageerror.
+
+### Осталось
+
+- Опубликовать `localpdf-mcp@0.1.8` (npm + MCP Registry) и запушить оба репозитория — ждёт OK.
+- Прислать 8-страничный PDF владельца для проверки `pdf_shapes` на реальном проблемном кейсе.
 
 ## Сессия 2026-12-07 (38) — проверка чужого «отредактированного» PDF
 
