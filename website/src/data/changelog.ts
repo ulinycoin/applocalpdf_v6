@@ -14,6 +14,17 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-14',
+    title: 'Auto-TOC works on free documents of any length',
+    summary:
+      'The 5-page free limit on Auto-TOC is gone. Tools are free on every plan; only taking a file out counts against the daily download limit.',
+    items: [
+      'Auto-TOC now parses and builds a table of contents for a document of any page count on the free plan.',
+      'The old wall contradicted the pricing model: processing is free, and the free plan limits downloads to 3 a day (Pro $9.50 once removes the limit).',
+    ],
+    links: [{ label: 'Auto-TOC', href: '/features/auto-toc-pdf' }],
+  },
+  {
     date: '2026-12-07',
     title: 'The MCP server can now show what hides inside a PDF',
     summary:

@@ -65,16 +65,6 @@ export default function AutoTocConfig({ inputFiles, onStart, onBack }: AutoTocCo
 
       posthogCapture('app_tool_run_success', { toolId: 'auto-toc', action: 'parse', headersFound: result.headingCandidatesFound, totalPages: result.totalPages });
 
-      // Billing check: free plan limited to 5 pages
-      const plan = runtime.billing.getContext().plan;
-      const pageCount = result.totalPages ?? 0;
-      if (plan === 'basic' && pageCount > 5) {
-        posthogCapture('app_upsell_shown', { toolId: 'auto-toc', source: 'page_limit', pageCount });
-        setParseError(`Free plan limited to 5 pages (this document has ${pageCount}). Upgrade to Pro for unlimited page TOC generation.`);
-        setPhase('config');
-        return;
-      }
-
       setParseResult(result);
       setHeaders(result.headers);
       setPhase('review');
