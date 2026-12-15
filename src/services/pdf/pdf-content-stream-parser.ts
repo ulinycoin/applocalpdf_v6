@@ -278,8 +278,8 @@ function readMatrix(values: number[] | null): Matrix | null {
   return [values[0]!, values[1]!, values[2]!, values[3]!, values[4]!, values[5]!];
 }
 
-function readFillColor(operands: Token[], operator: 'rg' | 'g'): string | undefined {
-  const count = operator === 'rg' ? 3 : 1;
+function readFillColor(operands: Token[], operator: 'rg' | 'g' | 'k'): string | undefined {
+  const count = operator === 'rg' ? 3 : operator === 'k' ? 4 : 1;
   const values = getTrailingNumbers(operands, count);
   if (!values) {
     return undefined;
@@ -287,6 +287,10 @@ function readFillColor(operands: Token[], operator: 'rg' | 'g'): string | undefi
   if (operator === 'g') {
     const hex = toHexChannel(values[0]!);
     return `#${hex}${hex}${hex}`;
+  }
+  if (operator === 'k') {
+    const [c, m, y, k] = values.map((value) => Math.max(0, Math.min(1, value)));
+    return `#${toHexChannel((1 - c!) * (1 - k!))}${toHexChannel((1 - m!) * (1 - k!))}${toHexChannel((1 - y!) * (1 - k!))}`;
   }
   return `#${toHexChannel(values[0]!)}${toHexChannel(values[1]!)}${toHexChannel(values[2]!)}`;
 }
@@ -370,14 +374,14 @@ export function parsePdfTextOperators(content: string): PdfParsedTextOperator[] 
       continue;
     }
     if (!inTextObject) {
-      if (op === 'rg' || op === 'g') {
+      if (op === 'rg' || op === 'g' || op === 'k') {
         fillColor = readFillColor(operands, op) ?? fillColor;
       }
       operands.length = 0;
       continue;
     }
 
-    if (op === 'rg' || op === 'g') {
+    if (op === 'rg' || op === 'g' || op === 'k') {
       fillColor = readFillColor(operands, op) ?? fillColor;
       operands.length = 0;
       continue;

@@ -1,4 +1,5 @@
 import { IWorkerCommand } from '../../core/public/contracts';
+import type { WorkerEmbeddedPreviewFont } from '../../core/types/contracts';
 import { TextLayerSpan } from '../components/Studio/editor-types';
 
 export async function requestTextLayerSpans(
@@ -6,7 +7,7 @@ export async function requestTextLayerSpans(
     fileId: string,
     pageNumber: number,
     signal?: AbortSignal,
-): Promise<TextLayerSpan[]> {
+): Promise<{ spans: TextLayerSpan[]; fonts: WorkerEmbeddedPreviewFont[] }> {
     const command: IWorkerCommand = {
         id: crypto.randomUUID(),
         type: 'COMMAND',
@@ -17,7 +18,10 @@ export async function requestTextLayerSpans(
     };
     const finalEvent = await runtime.workerOrchestrator.dispatch(command, undefined, signal);
     if (finalEvent.payload.type === 'TEXT_LAYER_RESULT') {
-        return finalEvent.payload.payload.spans;
+        return {
+            spans: finalEvent.payload.payload.spans,
+            fonts: finalEvent.payload.payload.fonts ?? [],
+        };
     }
     if (finalEvent.payload.type === 'ERROR') {
         const error = new Error(finalEvent.payload.payload.message) as Error & { code?: string };

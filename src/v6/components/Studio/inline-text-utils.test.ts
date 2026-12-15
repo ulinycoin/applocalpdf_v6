@@ -2,12 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import {
+  spanInkVerticalBounds,
   estimateInlineFontSizePt,
   findNearestTextSpan,
   fitTextToWidth,
+  measureCssBaselineOffset,
+  measurePreviewTextWidth,
   mergeTextLine,
   normalizeFontName,
   normalizeTextLayerSpans,
+  previewTextBaselineOffset,
+  previewTextVerticalShift,
   resolveFontFamily,
 } from './inline-text-utils';
 
@@ -200,4 +205,108 @@ test('fitTextToWidth reduces font size/tracking for long text', async () => {
 
   assert.ok(fit.fontSize <= 24);
   assert.ok(fit.tracking <= 0);
+});
+
+const nearly = (actual: number, expected: number, tolerance = 0.01) => {
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `expected ${actual} to be within ${tolerance} of ${expected}`,
+  );
+};
+
+test('previewTextBaselineOffset prefers baselineRatio, then ascent, then em fallback', () => {
+  // Alpha baseline frozen at creation time.
+  nearly(
+    previewTextBaselineOffset({
+      baselineRatio: 0.3177,
+      elementTopRatio: 0.2861,
+      ascent: 5.89,
+      fontSizePx: 15.19,
+      lineHeight: 1.2,
+      isOverlayText: false,
+      previewPxPerPt: 3.3748,
+      pageHeightPx: 629,
+    }),
+    (0.3177 - 0.2861) * 629,
+  );
+  // Seeded ascent from the source span, converted from points to preview pixels.
+  nearly(
+    previewTextBaselineOffset({
+      ascent: 5.89,
+      fontSizePx: 15.19,
+      lineHeight: 1.2,
+      isOverlayText: false,
+      previewPxPerPt: 3.3748,
+      pageHeightPx: 629,
+    }),
+    5.89 * 3.3748,
+  );
+  // Brand-new overlay text mirrors the export half-leading + em ascent.
+  nearly(
+    previewTextBaselineOffset({
+      fontSizePx: 15,
+      lineHeight: 1.2,
+      isOverlayText: true,
+      previewPxPerPt: 1,
+      pageHeightPx: 800,
+    }),
+    (18 - 15) / 2 + 12,
+  );
+});
+
+test('previewTextVerticalShift moves the CSS baseline onto the PDF baseline', () => {
+  const font = {
+    fontSizePx: 15.19,
+    lineHeight: 1.2,
+    fontFamily: 'Helvetica, Arial, sans-serif',
+    fontWeight: 'normal' as const,
+    fontStyle: 'normal' as const,
+  };
+  const baselineRatio = 0.3177;
+  const pageHeightPx = 629;
+  const cssBaseline = measureCssBaselineOffset(font);
+  // Node has no canvas: fallback metrics are 0.8em ascent / 0.2em descent.
+  nearly(cssBaseline, (15.19 * 1.2 - 15.19) / 2 + 15.19 * 0.8);
+  nearly(
+    previewTextVerticalShift({
+      ...font,
+      baselineRatio,
+      elementTopRatio: 0.2861,
+      isOverlayText: false,
+      previewPxPerPt: 3.3748,
+      pageHeightPx,
+    }),
+    (baselineRatio - 0.2861) * pageHeightPx - cssBaseline,
+  );
+});
+
+test('measurePreviewTextWidth degrades to zero without a DOM canvas', () => {
+  assert.equal(
+    measurePreviewTextWidth('Safety and Handling', 15, {
+      fontFamily: 'Helvetica, Arial, sans-serif',
+      fontWeight: 'normal',
+      fontStyle: 'normal',
+    }, 0),
+    0,
+  );
+});
+
+test('spanInkVerticalBounds stays inside the glyph ink of a tight line pitch', () => {
+  // 4.5pt text on a 5.6pt pitch: pdf.js ascent+descent spans ~1.83em and overlaps both neighbours.
+  const span = {
+    id: 's',
+    text: 'Safety and Handling',
+    xRatio: 0.1,
+    yRatio: 0.4,
+    widthRatio: 0.3,
+    heightRatio: 0.04,
+    fontSizeRatio: 0.024,
+    ascentRatio: 0.035,
+    descentRatio: 0.015,
+  };
+  const bounds = spanInkVerticalBounds(span);
+  const baseline = 0.4 + 0.035;
+  assert.ok(bounds.top > baseline - 0.024 * 1.0);
+  assert.ok(bounds.height < 0.024 * 1.4);
+  assert.ok(bounds.top + bounds.height < baseline + 0.024 * 0.5);
 });

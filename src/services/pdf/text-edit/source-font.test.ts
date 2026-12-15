@@ -92,6 +92,45 @@ test('resolveSourceFontInfo rejects a simple font with a Differences encoding', 
   assert.equal(info.encoding, 'differences');
 });
 
+test('resolveSourceFontInfo exposes harmless Differences on a WinAnsi base', async () => {
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([200, 200]);
+  const fontDict = pdf.context.obj({
+    Type: 'Font',
+    Subtype: 'Type1',
+    BaseFont: 'ABCDEF+SFProText-Light',
+    Encoding: {
+      Type: 'Encoding',
+      BaseEncoding: 'WinAnsiEncoding',
+      Differences: [30, 'mu.grek', 31, 'nonbreakingspace'],
+    },
+  });
+  const fontRef = pdf.context.register(fontDict);
+  page.node.set(PDFName.of('Resources'), pdf.context.obj({ Font: { F3: fontRef } }));
+
+  const info = resolveSourceFontInfo({ pdf, page, operator: operatorWithFont('/F3') });
+  assert.equal(info.simpleLatin, false);
+  assert.equal(info.latinLiteralSafe, true);
+  assert.deepEqual(info.encodingOverrides, [30, 31]);
+});
+
+test('resolveSourceFontInfo does not trust a Differences dict without a base encoding', async () => {
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([200, 200]);
+  const fontDict = pdf.context.obj({
+    Type: 'Font',
+    Subtype: 'Type1',
+    BaseFont: 'Custom-Bare',
+    Encoding: { Type: 'Encoding', Differences: [30, 'mu.grek'] },
+  });
+  const fontRef = pdf.context.register(fontDict);
+  page.node.set(PDFName.of('Resources'), pdf.context.obj({ Font: { F3: fontRef } }));
+
+  const info = resolveSourceFontInfo({ pdf, page, operator: operatorWithFont('/F3') });
+  assert.equal(info.simpleLatin, false);
+  assert.equal(info.latinLiteralSafe, undefined);
+});
+
 test('resolveSourceFontInfo reports missing resources without throwing', async () => {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([200, 200]);

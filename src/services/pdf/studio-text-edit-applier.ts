@@ -249,6 +249,24 @@ function canEncodeAsLatin1(input: string): boolean {
   return true;
 }
 
+/**
+ * A `/Differences` entry replaces the glyph for one code. Writing a literal that uses such a code
+ * would draw the custom glyph instead of the requested character; codes the replacement does not
+ * touch are unaffected.
+ */
+function usesOverriddenEncodingCode(input: string, overrides: number[] | undefined): boolean {
+  if (!overrides || overrides.length === 0 || input.length === 0) {
+    return false;
+  }
+  const overridden = new Set(overrides);
+  for (let i = 0; i < input.length; i += 1) {
+    if (overridden.has(input.charCodeAt(i))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function containsArabic(input: string): boolean {
   return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/u.test(input);
 }
@@ -594,7 +612,9 @@ async function tryPatchStreamOperator(params: {
    * browsers emit for CJK reusable instead of being redrawn in a substitute face.
    */
   let codeOperand: string | undefined;
-  if (params.requireSimpleFont && !sourceFont.simpleLatin) {
+  const canPatchLiteral = Boolean(sourceFont.latinLiteralSafe ?? sourceFont.simpleLatin)
+    && !usesOverriddenEncodingCode(text, sourceFont.encodingOverrides);
+  if (params.requireSimpleFont && !canPatchLiteral) {
     const resourceName = target.operator.fontResourceName?.replace(/^\//u, '');
     const requestedText = params.codeText ?? '';
     if (requestedText.trim().length > 0 && !params.sizeChanged) {

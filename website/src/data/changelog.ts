@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    title: 'Edited text keeps the document font and stays on its line',
+    summary:
+      'Clicking a line in Text edit now shows it in the typeface the PDF actually uses, and saving writes the edit back in that same font instead of redrawing it in a heavier substitute face.',
+    items: [
+      'The inline preview uses the font embedded in the document, so the picked-up line is not thicker than the text around it.',
+      'The white background behind an edited line no longer covers the line above or clips the line below; the text stays on its original baseline.',
+      'Saving now edits a line in place even when its font declares a few extra character mappings for codes the text does not use — the original weight and colour are kept.',
+      'If a font remaps a character the edit does write, the editor still avoids drawing the wrong glyph.',
+    ],
+  },
+  {
+    date: '2026-12-15',
     title: 'Text editing stays readable on small-format PDF pages',
     summary:
       'Clicking a line in Text edit no longer shrinks it to a few pixels on small PDF pages, and word spaces between text runs survive the edit.',

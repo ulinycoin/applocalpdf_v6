@@ -145,6 +145,7 @@ export async function executeWorkerCommand(
             width: layer.width,
             height: layer.height,
             pageCount: layer.pageCount,
+            fonts: layer.fonts ?? [],
           },
         },
       };

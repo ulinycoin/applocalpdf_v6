@@ -407,6 +407,80 @@ test('applyStudioTextEditsToPdfBytes true-replaces a single TJ line when determi
   assert.equal(result.trueReplaceApplied, true);
 });
 
+async function withFirstFontDifferences(
+  sourceBytes: Uint8Array,
+  differences: Array<number | string>,
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.load(sourceBytes);
+  const page = doc.getPage(0);
+  const resources = doc.context.lookup(page.node.get(PDFName.of('Resources')) as never) as unknown as PDFDict;
+  const fonts = doc.context.lookup(resources.get(PDFName.of('Font')) as never) as unknown as PDFDict;
+  const font = doc.context.lookup(fonts.get(fonts.keys()[0]) as never) as unknown as PDFDict;
+  font.set(PDFName.of('Encoding'), doc.context.obj({
+    Type: 'Encoding',
+    BaseEncoding: 'WinAnsiEncoding',
+    Differences: differences,
+  }));
+  const bytes = await doc.save();
+  const stable = new Uint8Array(bytes.byteLength);
+  stable.set(bytes);
+  return stable;
+}
+
+function replacedLineElement(text: string): WorkerStudioTextEditElement {
+  return asReplacement({
+    id: 'txt-replace-differences',
+    type: 'text',
+    x: 0.1,
+    y: 0.1,
+    w: 0.6,
+    h: 0.08,
+    text,
+    color: '#000000',
+    fontSize: 24,
+    fontFamily: 'sora',
+    fontWeight: 'normal',
+    fontStyle: 'normal',
+    textAlign: 'left',
+    lineHeight: 1.2,
+    letterSpacing: 0,
+    opacity: 1,
+  });
+}
+
+test('true-replaces a simple font whose Differences only remap codes the edit does not use', async () => {
+  const sourceBytes = await withFirstFontDifferences(
+    await createSingleLinePdfBytes('OLD TOKEN'),
+    [1, 'notdef', 2, 'nonbreakingspace'],
+  );
+  const result = await applyStudioTextEditsToPdfBytes({
+    sourceBytes,
+    pageIndex: 0,
+    elements: [replacedLineElement('NEW TOKEN')],
+  });
+
+  assert.equal(result.trueReplaceApplied, true);
+  assert.equal(result.fontPaths?.patchedLiteral, 1);
+  const extracted = await extractEmbeddedPdfText(toPdfBlob(result.outputBytes));
+  assert.match(extracted?.text ?? '', /NEW TOKEN/u);
+});
+
+test('does not literal-replace when a Differences entry remaps a code the edit would write', async () => {
+  // 78 is the code of "N", which the replacement writes.
+  const sourceBytes = await withFirstFontDifferences(
+    await createSingleLinePdfBytes('OLD TOKEN'),
+    [78, 'eacute'],
+  );
+  const result = await applyStudioTextEditsToPdfBytes({
+    sourceBytes,
+    pageIndex: 0,
+    elements: [replacedLineElement('NEW TOKEN')],
+  });
+
+  assert.equal(result.trueReplaceApplied, false);
+  assert.equal(result.trueReplaceFallbackReason, 'SOURCE_FONT_UNSUPPORTED');
+});
+
 test('applyStudioTextEditsToPdfBytes supports multi-stream pages via true-replace or fallback overlay', async () => {
   const sourceBytes = await createSingleLinePdfBytes('OLD MULTI TOKEN');
   const multiStreamSourceBytes = await appendNonTextContentStream(sourceBytes);

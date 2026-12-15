@@ -24,6 +24,7 @@ import {
     undoEditHistory,
 } from '../store/edit-history-stack';
 import { requestTextLayerSpans } from '../../../pdf/text-layer-client';
+import { registerEmbeddedPreviewFonts } from '../embedded-preview-fonts';
 import { CommandExecutor } from '../store/command-manager';
 import type { StudioToolRouteState } from '../../../studio/navigation/studio-tool-context';
 const USE_COMMAND_PATTERN_FOR_SAVES = true;
@@ -368,9 +369,11 @@ export function useStudioEditController(ui: any) {
         const abortController = new AbortController();
         void (async () => {
             try {
-                const workerSpans = await requestTextLayerSpans(runtime, preview.page.fileId, preview.page.pageIndex + 1, abortController.signal);
+                const layer = await requestTextLayerSpans(runtime, preview.page.fileId, preview.page.pageIndex + 1, abortController.signal);
                 if (abortController.signal.aborted) return;
-                const spans = dedupeStackedTextLayerSpans(normalizeTextLayerSpans(workerSpans));
+                await registerEmbeddedPreviewFonts(layer.fonts);
+                if (abortController.signal.aborted) return;
+                const spans = dedupeStackedTextLayerSpans(normalizeTextLayerSpans(layer.spans));
                 if (abortController.signal.aborted) return;
                 setTextLayerSpans(spans);
                 if (spans.length === 0) setMessage(ui.noTextLayer);
@@ -506,7 +509,25 @@ export function useStudioEditController(ui: any) {
                 pushHistory(next);
             }
         } else if (action === 'update' && patch) {
-            setElementsSafe((prev) => prev.map(el => el.id === id ? { ...el, ...patch } : el));
+            setElementsSafe((prev) => prev.map(el => {
+                if (el.id !== id) {
+                    return el;
+                }
+                const nextFontSize = patch.fontSize;
+                if (
+                    el.type === 'text'
+                    && typeof nextFontSize === 'number'
+                    && Number.isFinite(nextFontSize)
+                    && Number.isFinite(el.fontSize)
+                    && el.fontSize > 0
+                    && typeof el.ascent === 'number'
+                ) {
+                    // Keep the top-anchored text growing downward when its size changes; otherwise
+                    // the larger glyphs climb out of the block and over the previous line.
+                    return { ...el, ...patch, ascent: el.ascent * (nextFontSize / el.fontSize) };
+                }
+                return { ...el, ...patch };
+            }));
             changeType = Object.keys(patch)[0];
         }
         runtime.telemetry.track({ type: 'STUDIO_EDIT_FLOATING_MENU_ACTION', runId: sessionRunId, toolId: 'studio.edit', action, changeType });

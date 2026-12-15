@@ -3,6 +3,9 @@ import type { PageItem, StudioEditToolId } from './studio-store';
 import {
     clamp,
     sanitizeInlineText,
+    measurePreviewTextWidth,
+    previewTextVerticalShift,
+    spanInkVerticalBounds,
     type FontFamilyId,
 } from './inline-text-utils';
 import { getStudioEditMessages } from './studio-edit-i18n';
@@ -26,6 +29,7 @@ import { finalizeAnnotatePenDraft, hasAnnotatePenDraft } from './tools/AnnotateT
 import { finalizeSignatureDraft, hasSignatureDraft } from './tools/SignTool';
 import { isLinkedTextBackground, moveTextWithBackground, resizeTextWithBackground } from './text-element-layout';
 import { snapOverlayTextToBaselines } from './text-baseline-snap';
+import { embeddedPreviewFontFamily } from './embedded-preview-fonts';
 
 export interface StudioPageEditorHandle {
     commitPendingSignDraft: () => boolean;
@@ -417,7 +421,9 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
     }, [elements, onPushHistory]);
 
     const textLayerNodes = useMemo(() => {
-        return textLayerSpans.map((span, idx) => (
+        return textLayerSpans.map((span, idx) => {
+            const ink = spanInkVerticalBounds(span);
+            return (
             <div
                 key={`span-${idx}`}
                 className="studio-edit-text-highlight"
@@ -425,9 +431,9 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
                 style={{
                     position: 'absolute',
                     left: `${span.xRatio * 100}%`,
-                    top: `${span.yRatio * 100}%`,
+                    top: `${ink.top * 100}%`,
                     width: `${span.widthRatio * 100}%`,
-                    height: `${span.heightRatio * 100}%`,
+                    height: `${ink.height * 100}%`,
                     border: isSelectMode ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid transparent',
                     backgroundColor: isSelectMode ? 'rgba(59, 130, 246, 0.1)' : 'transparent',
                     pointerEvents: isSelectMode ? 'auto' : 'none',
@@ -436,7 +442,8 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
                     opacity: isSelectMode ? 1 : 0.01 // Minimal opacity for "visibility" but hidden to users
                 }}
             />
-        ));
+            );
+        });
     }, [textLayerSpans, isSelectMode]);
 
     const toCssFontFamily = (fontFamily: FontFamilyId): string => {
@@ -729,13 +736,46 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
                             }
                         }}
                     >
-                        {el.type === 'text' && (
+                        {el.type === 'text' && (() => {
+                            const embeddedFamily = embeddedPreviewFontFamily(el.sourceFontName);
+                            const cssFontFamily = embeddedFamily ? `"${embeddedFamily}", ${toCssFontFamily(el.fontFamily)}` : toCssFontFamily(el.fontFamily);
+                            const displayText = textEditor?.id === el.id ? textEditor.value : el.text;
+                            const requestedFontSizePx = el.fontSize * previewPxPerPt;
+                            const boxWidthPx = el.w * width;
+                            const measuredWidth = measurePreviewTextWidth(
+                                displayText,
+                                requestedFontSizePx,
+                                { fontFamily: cssFontFamily, fontWeight: el.fontWeight, fontStyle: el.fontStyle },
+                                el.letterSpacing * previewPxPerPt,
+                            );
+                            // Mirror the export applier, which shrinks a line wider than its block instead
+                            // of letting it run out of the box.
+                            const fittedFontSizePt = measuredWidth > 0 && boxWidthPx > 0 && measuredWidth > boxWidthPx
+                                ? Math.max(4, el.fontSize * (boxWidthPx / measuredWidth))
+                                : el.fontSize;
+                            const fontSizePx = fittedFontSizePt * previewPxPerPt;
+                            const baselineShift = previewTextVerticalShift({
+                                fontSizePx,
+                                lineHeight: el.lineHeight,
+                                fontFamily: cssFontFamily,
+                                fontWeight: el.fontWeight,
+                                fontStyle: el.fontStyle,
+                                ascent: el.ascent,
+                                baselineRatio: el.baselineRatio,
+                                elementTopRatio: el.y,
+                                isOverlayText: !el.originalRect && !el.sourceFontName,
+                                previewPxPerPt,
+                                pageHeightPx: height,
+                            });
+                            return (
                             <div className="studio-edit-text" style={{
-                                fontSize: el.fontSize * previewPxPerPt,
-                                color: el.color, fontFamily: toCssFontFamily(el.fontFamily),
+                                fontSize: fontSizePx,
+                                color: el.color, fontFamily: cssFontFamily,
                                 fontWeight: el.fontWeight, fontStyle: el.fontStyle, textAlign: el.textAlign,
                                 // Keep line-box math identical to export (half-leading + alphabetic baseline).
                                 lineHeight: el.lineHeight,
+                                // Sit the CSS baseline on the PDF baseline instead of on the box top.
+                                top: baselineShift,
                                 letterSpacing: el.letterSpacing * previewPxPerPt,
                                 whiteSpace: 'nowrap', position: 'relative', display: 'grid',
                                 overflow: 'visible',
@@ -744,7 +784,7 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
                                 outline: selectedElementId === el.id ? '1px solid rgba(37, 99, 235, 0.55)' : undefined,
                                 outlineOffset: 2,
                                 minWidth: 48,
-                                minHeight: Math.max(18, el.fontSize * 1.1 * previewPxPerPt),
+                                minHeight: Math.max(18, fontSizePx * 1.1),
                                 cursor: selectedElementId === el.id && textEditor?.id !== el.id ? 'grab' : 'text',
                             }}>
                                 {selectedElementId === el.id && textEditor?.id !== el.id && (
@@ -783,6 +823,7 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
                                         </span>
                                         <textarea
                                             autoFocus
+                                            rows={1}
                                             className="studio-edit-textarea"
                                             placeholder={ui.addTextPlaceholder}
                                             value={textEditor.value}
@@ -798,7 +839,8 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
                                     </>
                                 ) : el.text}
                             </div>
-                        )}
+                            );
+                        })()}
                         {el.type === 'watermark' && (
                             <div
                                 style={{

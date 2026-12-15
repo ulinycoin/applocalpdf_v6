@@ -5,6 +5,7 @@ import {
   estimateInlineFontSizePt,
   mergeTextLine,
   resolveFontFamily,
+  textInkVerticalBounds,
 } from '../inline-text-utils';
 import { inferSourceTextStyle } from '../../../../../shared/studio-text-edit/infer-source-text-style';
 import { buildOriginalRect } from '../../../../../shared/studio-text-edit/original-rect';
@@ -208,11 +209,14 @@ function selectTextSpanForEditing(ctx: ToolContext, clickedSpan: TextLayerSpan) 
   }
 
   const textId = crypto.randomUUID();
-  const { padX, padY } = textBackgroundPad(w, h);
+  const baselineRatio = clamp01(top + (mergedLine.ascentRatio ?? h * 0.8));
+  const ink = textInkVerticalBounds({ baselineRatio, fontSizeRatio: mergedLine.fontSizeRatio });
+  const inkHeight = Math.max(0.001, ink.bottom - ink.top);
+  const { padX, padY } = textBackgroundPad(w, inkHeight);
   // Editing existing PDF glyphs always needs an opaque cover. Transparent is the
   // default for *new* overlay text, but here it would leave the original visible. The fill follows
   // the page around the run, so a coloured background does not get a white patch.
-  const sampledBackground = sampleExistingTextBackground(ctx, left, top, w, h);
+  const sampledBackground = sampleExistingTextBackground(ctx, left, ink.top, w, inkHeight);
   const whiteoutFill = sampledBackground
     ?? (isOpaqueBackground(ctx.textStyle.backgroundColor) ? ctx.textStyle.backgroundColor : '#ffffff');
 
@@ -220,9 +224,9 @@ function selectTextSpanForEditing(ctx: ToolContext, clickedSpan: TextLayerSpan) 
     id: `${textId}_bg`,
     type: 'rect',
     x: clamp01(left - padX),
-    y: clamp01(top - padY),
+    y: clamp01(ink.top - padY),
     w: w + padX * 2,
-    h: h + padY * 2,
+    h: inkHeight + padY * 2,
     fill: whiteoutFill,
     stroke: 'transparent',
     strokeWidth: 0,
@@ -245,6 +249,9 @@ function selectTextSpanForEditing(ctx: ToolContext, clickedSpan: TextLayerSpan) 
     ...seededStyle,
     textAlign: 'left', lineHeight: 1.2, letterSpacing: 0, opacity: 1,
     ascent: mergedLine.ascentRatio ? mergedLine.ascentRatio * (mergedLine.pageHeightPt ?? DEFAULT_PAGE_HEIGHT_PT) : undefined,
+    // Freeze the original alphabetic baseline: resizing the text must grow from the baseline
+    // instead of climbing into the line above, and Save uses the same anchor.
+    baselineRatio,
     sourceFontName: mergedLine.sourceFontName ?? mergedLine.fontName,
     ...(mergedLine.sourceFontName ? {} : { sourceFontUnresolved: true }),
     sourceFontFamilyHint: mergedLine.fontFamilyHint,

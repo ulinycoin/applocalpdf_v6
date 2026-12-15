@@ -126,6 +126,16 @@ export interface WorkerPdfTextLayerSpan {
   color?: string;
 }
 
+/** Font program embedded in the PDF, used to render the editing overlay with the real face. */
+export interface WorkerEmbeddedPreviewFont {
+  /** PostScript base name without the subset prefix, matching WorkerPdfTextLayerSpan.sourceFontName. */
+  name: string;
+  mimetype: string;
+  dataBase64: string;
+  fontWeight: 'normal' | 'bold';
+  fontStyle: 'normal' | 'italic';
+}
+
 export interface WorkerPdfImageCandidate {
   id: string;
   pageNumber: number;
@@ -302,6 +312,7 @@ export type WorkerEventPayload =
         width: number;
         height: number;
         pageCount: number;
+        fonts?: WorkerEmbeddedPreviewFont[];
       };
     }
   | { type: 'IMAGE_CANDIDATES_RESULT'; payload: { fileId: string; pageNumber: number; candidates: WorkerPdfImageCandidate[] } }

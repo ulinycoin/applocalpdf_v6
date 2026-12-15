@@ -80,6 +80,38 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+/** Glyph ink bounds as a fraction of the em box, used for covers instead of font-descriptor ascent. */
+const TEXT_INK_ASCENT_EM = 0.95;
+const TEXT_INK_DESCENT_EM = 0.25;
+
+const clamp01 = (value: number): number => clamp(value, 0, 1);
+
+export function getSpanBaselineRatio(span: TextLayerSpanLike): number {
+  return clamp01(span.yRatio + (span.ascentRatio ?? span.heightRatio * 0.8));
+}
+
+export function textInkVerticalBounds(input: { baselineRatio: number; fontSizeRatio: number }): { top: number; bottom: number } {
+  const size = Math.max(0, input.fontSizeRatio);
+  const baseline = clamp01(input.baselineRatio);
+  return {
+    top: clamp01(baseline - size * TEXT_INK_ASCENT_EM),
+    bottom: clamp01(baseline + size * TEXT_INK_DESCENT_EM),
+  };
+}
+
+/**
+ * Visible ink band of a span. pdf.js reports the font descriptor ascent (often above the line
+ * pitch) and descent, so the raw `yRatio..yRatio+heightRatio` box overlaps the lines above and
+ * below. Covers and highlight targets must stay inside the glyph ink.
+ */
+export function spanInkVerticalBounds(span: TextLayerSpanLike): { top: number; height: number } {
+  const { top, bottom } = textInkVerticalBounds({
+    baselineRatio: getSpanBaselineRatio(span),
+    fontSizeRatio: span.fontSizeRatio,
+  });
+  return { top, height: Math.max(bottom - top, 0.001) };
+}
+
 export function normalizeFontName(fontName?: string | null): string {
   if (!fontName) {
     return '';
@@ -534,4 +566,127 @@ export function fitTextToWidth(
     tracking,
     overflow: fitted.width > targetWidth,
   };
+}
+
+export interface CssTextFont {
+  fontSizePx: number;
+  lineHeight: number;
+  fontFamily: string;
+  fontWeight: 'normal' | 'bold';
+  fontStyle: 'normal' | 'italic';
+}
+
+export interface PdfTextBaseline {
+  /** Ascent in PDF points, as seeded from the source text span. */
+  ascent?: number;
+  /** Ascent as a fraction of the page height. */
+  ascentRatio?: number;
+  /** Alphabetic baseline as a fraction of the page height. */
+  baselineRatio?: number;
+  /** Element top as a fraction of the page height. */
+  elementTopRatio?: number;
+  /** Font size in preview CSS pixels. */
+  fontSizePx: number;
+  lineHeight: number;
+  /** Brand-new text overlay (not a replacement of existing PDF glyphs). */
+  isOverlayText: boolean;
+  previewPxPerPt: number;
+  pageHeightPx: number;
+}
+
+function readCanvasFontMetrics(input: CssTextFont): { ascent: number; descent: number } {
+  const fontSizePx = Math.max(1, Number.isFinite(input.fontSizePx) ? input.fontSizePx : 1);
+  let ascent = fontSizePx * 0.8;
+  let descent = fontSizePx * 0.2;
+  if (typeof document === 'undefined') {
+    return { ascent, descent };
+  }
+  try {
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (!ctx) {
+      return { ascent, descent };
+    }
+    ctx.font = `${input.fontStyle} ${input.fontWeight} ${fontSizePx}px ${input.fontFamily}`;
+    const metrics = ctx.measureText('Mg');
+    const boxAscent = (metrics as TextMetrics & { fontBoundingBoxAscent?: number }).fontBoundingBoxAscent;
+    const boxDescent = (metrics as TextMetrics & { fontBoundingBoxDescent?: number }).fontBoundingBoxDescent;
+    if (
+      typeof boxAscent === 'number' && Number.isFinite(boxAscent) && boxAscent > 0
+      && typeof boxDescent === 'number' && Number.isFinite(boxDescent) && boxDescent >= 0
+    ) {
+      ascent = boxAscent;
+      descent = boxDescent;
+    }
+  } catch {
+    // Fall back to the generic em metrics; drawing still works.
+  }
+  return { ascent, descent };
+}
+
+/** Distance from the top of the CSS line box to the alphabetic baseline. */
+export function measureCssBaselineOffset(input: CssTextFont): number {
+  const fontSizePx = Math.max(1, Number.isFinite(input.fontSizePx) ? input.fontSizePx : 1);
+  const lineHeight = Number.isFinite(input.lineHeight) && input.lineHeight > 0 ? Math.max(1, input.lineHeight) : 1.2;
+  const lineBox = fontSizePx * lineHeight;
+  const { ascent, descent } = readCanvasFontMetrics(input);
+  return (lineBox - (ascent + descent)) / 2 + ascent;
+}
+
+/**
+ * Distance from the element top to the PDF text baseline in preview pixels, mirroring the export
+ * applier: `baselineRatio` wins, then the seeded ascent, then the overlay em fallback.
+ */
+export function previewTextBaselineOffset(input: PdfTextBaseline): number {
+  if (typeof input.baselineRatio === 'number' && Number.isFinite(input.baselineRatio)) {
+    const top = typeof input.elementTopRatio === 'number' && Number.isFinite(input.elementTopRatio)
+      ? clamp(input.elementTopRatio, 0, 1)
+      : 0;
+    return (clamp(input.baselineRatio, 0, 1) - top) * input.pageHeightPx;
+  }
+  let ascentPx: number;
+  if (typeof input.ascentRatio === 'number' && Number.isFinite(input.ascentRatio)) {
+    ascentPx = input.ascentRatio * input.pageHeightPx;
+  } else if (typeof input.ascent === 'number' && Number.isFinite(input.ascent)) {
+    ascentPx = input.ascent * input.previewPxPerPt;
+  } else {
+    ascentPx = input.fontSizePx * 0.8;
+  }
+  const lineBox = input.fontSizePx * Math.max(1, input.lineHeight);
+  const halfLeading = input.isOverlayText ? Math.max(0, (lineBox - input.fontSizePx) / 2) : 0;
+  return ascentPx + halfLeading;
+}
+
+/** Vertical shift that puts the CSS baseline on the PDF baseline. */
+export function previewTextVerticalShift(input: PdfTextBaseline & CssTextFont): number {
+  const shift = previewTextBaselineOffset(input) - measureCssBaselineOffset(input);
+  return Number.isFinite(shift) ? shift : 0;
+}
+
+/** Width of the widest line in CSS pixels (canvas metrics, 0 when unavailable). */
+export function measurePreviewTextWidth(
+  text: string,
+  fontSizePx: number,
+  font: Pick<CssTextFont, 'fontFamily' | 'fontWeight' | 'fontStyle'>,
+  letterSpacingPx: number,
+): number {
+  if (typeof document === 'undefined') {
+    return 0;
+  }
+  try {
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (!ctx) {
+      return 0;
+    }
+    ctx.font = `${font.fontStyle} ${font.fontWeight} ${fontSizePx}px ${font.fontFamily}`;
+    const lines = (text || ' ').split('\n');
+    let maxWidth = 0;
+    for (const line of lines) {
+      const value = line || ' ';
+      const width = ctx.measureText(value).width + Math.max(0, value.length - 1) * letterSpacingPx;
+      maxWidth = Math.max(maxWidth, width);
+    }
+    return maxWidth;
+  } catch {
+    return 0;
+  }
 }

@@ -1,8 +1,10 @@
-import type { WorkerStudioFontFamilyId } from '../../core/types/contracts';
+import type { WorkerEmbeddedPreviewFont, WorkerStudioFontFamilyId } from '../../core/types/contracts';
+import { inferTypographyFromBaseFont } from './text-edit/source-font';
 interface PdfJsLike {
-  getDocument(params: { data: Uint8Array; disableWorker: boolean; verbosity?: number }): { promise: Promise<any> };
+  getDocument(params: { data: Uint8Array; disableWorker: boolean; verbosity?: number; fontExtraProperties?: boolean }): { promise: Promise<any> };
   GlobalWorkerOptions?: { workerSrc?: string };
   VerbosityLevel?: { ERRORS?: number };
+  OPS?: { setFont?: number };
 }
 
 export interface PdfTextLayerSpan {
@@ -31,6 +33,7 @@ export interface PdfTextLayerResult {
   pageCount: number;
   width: number;
   height: number;
+  fonts?: WorkerEmbeddedPreviewFont[];
 }
 
 let pdfJsPromise: Promise<PdfJsLike | null> | null = null;
@@ -104,6 +107,68 @@ async function loadPdfJs(): Promise<PdfJsLike | null> {
     })();
   }
   return pdfJsPromise;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+/**
+ * Loads the font programs pdf.js decodes while building the operator list, so the editor can draw
+ * the clicked line with the embedded face instead of a fallback family. Type3 and standard fonts
+ * without embedded data are skipped.
+ */
+async function extractEmbeddedPreviewFonts(pdfjs: PdfJsLike, page: any): Promise<WorkerEmbeddedPreviewFont[]> {
+  const setFont = pdfjs.OPS?.setFont;
+  if (typeof setFont !== 'number') {
+    return [];
+  }
+  let operatorList: { fnArray: number[]; argsArray: any[] };
+  try {
+    operatorList = await page.getOperatorList();
+  } catch {
+    return [];
+  }
+  const fonts = new Map<string, WorkerEmbeddedPreviewFont>();
+  const visited = new Set<string>();
+  for (let i = 0; i < operatorList.fnArray.length; i += 1) {
+    if (operatorList.fnArray[i] !== setFont) {
+      continue;
+    }
+    const loadedName = String(operatorList.argsArray[i]?.[0] ?? '');
+    if (!loadedName || visited.has(loadedName)) {
+      continue;
+    }
+    visited.add(loadedName);
+    let font: any;
+    try {
+      font = page.commonObjs.get(loadedName);
+    } catch {
+      continue;
+    }
+    const data = font?.data;
+    if (!data || typeof data.length !== 'number' || data.length === 0) {
+      continue;
+    }
+    const name = String(font.name || loadedName).replace(/^[A-Z]{6}\+/, '');
+    if (!name || fonts.has(name)) {
+      continue;
+    }
+    const typography = inferTypographyFromBaseFont(name);
+    fonts.set(name, {
+      name,
+      mimetype: typeof font.mimetype === 'string' && font.mimetype ? font.mimetype : 'font/opentype',
+      dataBase64: bytesToBase64(new Uint8Array(data)),
+      fontWeight: typography?.fontWeight ?? 'normal',
+      fontStyle: typography?.fontStyle ?? 'normal',
+    });
+  }
+  return Array.from(fonts.values());
 }
 
 export async function extractPdfTextLayerSpans(
@@ -194,6 +259,9 @@ export async function extractTextLayerForPreview(
     data: safeBytes,
     disableWorker: true,
     verbosity: pdfjs.VerbosityLevel?.ERRORS ?? 0,
+    // pdf.js releases the decoded font programs unless asked to keep them; the preview needs them
+    // to register the real face for the editing overlay.
+    fontExtraProperties: true,
   });
   const pdf = await loadingTask.promise;
   const page = await pdf.getPage(pageNumber);
@@ -201,6 +269,7 @@ export async function extractTextLayerForPreview(
   const viewport = page.getViewport({ scale });
   const textContent = await page.getTextContent();
   const textStyles = textContent.styles as Record<string, { ascent?: number; descent?: number; fontFamily?: string }>;
+  const fonts = await extractEmbeddedPreviewFonts(pdfjs, page);
 
   const spans: PdfTextLayerSpan[] = [];
   for (let i = 0; i < textContent.items.length; i += 1) {
@@ -277,5 +346,5 @@ export async function extractTextLayerForPreview(
     });
   }
 
-  return { spans, pageCount: pdf.numPages, width: viewport.width, height: viewport.height };
+  return { spans, pageCount: pdf.numPages, width: viewport.width, height: viewport.height, fonts };
 }

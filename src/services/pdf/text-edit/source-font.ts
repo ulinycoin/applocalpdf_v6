@@ -1,4 +1,4 @@
-import { PDFName, type PDFDocument, type PDFPage } from 'pdf-lib';
+import { PDFName, PDFNumber, type PDFArray, type PDFDocument, type PDFPage } from 'pdf-lib';
 import type { WorkerStudioFontFamilyId } from '../../../core/types/contracts';
 import type { PdfParsedTextOperator } from '../pdf-content-stream-parser';
 
@@ -20,6 +20,16 @@ export interface SourceFontInfo {
   composite: boolean;
   /** True when patching a Latin-1 literal in place preserves the original appearance. */
   simpleLatin: boolean;
+  /**
+   * True when the font is a simple single-byte font whose encoding maps Latin-1 literals to
+   * glyphs, apart from the codes in `encodingOverrides`. Many real files spell a plain
+   * `/BaseEncoding /WinAnsiEncoding` as a dictionary only to add a couple of custom glyph names
+   * (ligatures, control codes); rejecting the whole font there forced every edit to be redrawn in
+   * a substitute face.
+   */
+  latinLiteralSafe?: boolean;
+  /** Codes remapped by an `/Encoding` `/Differences` array. */
+  encodingOverrides?: number[];
 }
 
 const EMPTY_FONT_INFO: SourceFontInfo = { composite: false, simpleLatin: false };
@@ -69,20 +79,39 @@ export function resolveSourceFontInfo(params: {
       | { get?: (key: unknown) => unknown }
       | undefined;
     const encodingIsDict = typeof encodingLooked?.get === 'function';
-    const hasDifferences = encodingIsDict
-      ? Boolean(encodingLooked!.get!(PDFName.of('Differences')))
-      : false;
+    const differencesRaw = encodingIsDict
+      ? encodingLooked!.get!(PDFName.of('Differences'))
+      : undefined;
+    const hasDifferences = Boolean(differencesRaw);
     const encoding = encodingIsDict ? 'dict' : readName(encodingRaw);
+    const baseEncoding = encodingIsDict
+      ? readName(encodingLooked!.get!(PDFName.of('BaseEncoding')))
+      : encoding;
+    const encodingOverrides: number[] = [];
+    if (differencesRaw) {
+      const differences = pdf.context.lookup(differencesRaw as never) as PDFArray | undefined;
+      let code = 0;
+      for (const item of differences?.asArray?.() ?? []) {
+        if (item instanceof PDFNumber) {
+          code = item.asNumber();
+        } else {
+          encodingOverrides.push(code);
+          code += 1;
+        }
+      }
+    }
 
     const normalizedSubtype = (subtype ?? '').toLowerCase();
     const composite = normalizedSubtype === 'type0' || normalizedSubtype === 'type3';
     const isSimple = normalizedSubtype === 'type1' || normalizedSubtype === 'truetype' || normalizedSubtype === 'mmtype1';
-    const encodingName = (encoding ?? '').toLowerCase();
+    const encodingName = (baseEncoding ?? '').toLowerCase();
     const encodingIsLatin = encodingName === ''
       || encodingName === 'winansiencoding'
       || encodingName === 'macromanencoding'
       || encodingName === 'standardencoding'
       || encodingName === 'pdfdocencoding';
+    const latinLiteralSafe = isSimple && !composite && encodingIsLatin
+      && (!encodingIsDict || Boolean(baseEncoding));
 
     return {
       resourceName,
@@ -91,6 +120,8 @@ export function resolveSourceFontInfo(params: {
       encoding: encodingIsDict || hasDifferences ? 'differences' : encoding,
       composite,
       simpleLatin: isSimple && !composite && encodingIsLatin && !hasDifferences,
+      ...(latinLiteralSafe ? { latinLiteralSafe } : {}),
+      ...(encodingOverrides.length > 0 ? { encodingOverrides } : {}),
     };
   } catch {
     return { ...EMPTY_FONT_INFO, resourceName };

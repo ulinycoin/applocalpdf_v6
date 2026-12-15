@@ -71,6 +71,9 @@ export function resizeTextWithBackground(
     w: patch.w ?? text.w,
     h: patch.h ?? text.h,
     fontSize: patch.fontSize ?? text.fontSize,
+    ascent: patch.fontSize !== undefined && text.ascent !== undefined && text.fontSize > 0
+      ? text.ascent * (patch.fontSize / text.fontSize)
+      : text.ascent,
   };
 
   const bgId = getTextBackgroundId(textId);

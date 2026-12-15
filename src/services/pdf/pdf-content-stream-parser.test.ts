@@ -71,6 +71,14 @@ test('parsePdfTextOperators reports resource name and fill colour per run', () =
   assert.equal(operators[1]?.fillColor, '#000000');
 });
 
+test('parsePdfTextOperators reads CMYK fill colour before BT', () => {
+  const content = '0 0 0 1 k BT /F1 4.5 Tf 100 700 Td (Black) Tj ET 0 1 0 0 k BT (Green) Tj ET';
+  const operators = parsePdfTextOperators(content);
+  assert.equal(operators.length, 2);
+  assert.equal(operators[0]?.fillColor, '#000000');
+  assert.equal(operators[1]?.fillColor, '#ff00ff');
+});
+
 test('parsePdfTextOperators applies the CTM to text positions', () => {
   const scaled = 'q 2 0 0 2 100 50 cm BT /F1 10 Tf 1 0 0 1 40 20 Tm (Scaled) Tj ET Q';
   const operators = parsePdfTextOperators(scaled);
