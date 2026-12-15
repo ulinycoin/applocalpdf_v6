@@ -2,6 +2,18 @@
 
 Last updated: 2026-12-15
 
+## Сессия 2026-12-15 (45) — превью текста в редакторе на маленьких страницах
+
+Владелец: «при клике по строке уменьшается размер, что не видно ни чего» — прод, инструмент Edit Text, файл `ma2092_iphone-14-pro-info.pdf`.
+
+- Причина: текст в превью рисовался в PDF-пунктах как CSS-пиксели. Страница 183,5×186,4 pt масштабируется в canvas 620×629 px (~3,37 px/pt), а шрифт 4,5 pt оставался 4,5 px.
+- `src/v6/components/Studio/StudioPageEditor.tsx`: `previewPxPerPt = height / pageHeightPt` (из prop `pageSizePt` либо `textLayerSpans.pageHeightPt`, фолбэк 842), применяется к `fontSize`/`letterSpacing`/`minHeight` текста и к `fontSize` + размерам повторов watermark; экспорт остался в pt.
+- `src/v6/studio/thumbnail/page-tile-cache.ts`: `getPdfPageSizePt(runtime, fileId, pageIndex)`; `StudioEditWorkspace.tsx` загружает размер страницы и передаёт `pageSizePt`.
+- Попутный дефект на том же клике: `mergeTextLine` (`inline-text-utils.ts`) вставлял пробел между спанами по 15% высоты бокса, а превью-бокс включает descent — на этой странице слова склеивались («Guideatsupport»). Порог теперь по `fontSizeRatio`; тест в `inline-text-utils.test.ts`.
+- e2e `studio-inline-edit.spec.ts`: новый тест «preview keeps a small page text visible at its rendered scale» (страница 200×220 pt, 5 pt → fontSize ≈ 5 × sheetHeight/220).
+
+Проверено: `tsc` 0; `npm test` 639/639; `npm run build` exit 0 (49.87 с); `audit:workerization:strict` 0; e2e `studio-inline-edit` + `studio-edit` 4 passed; в Chromium на реальном файле: sheet 620×629, textarea font-size 15.19 px, строка «Before using iPhone, review the iPhone User Guide at support.apple.com/», 0 ошибок страницы. Не закоммичено — жду OK владельца.
+
 ## Сессия 2026-12-15 (44) — сжатие до точного размера 200 KB / 500 KB / 1 MB + 3 лендинга
 
 Владелец: «делай» на идею из радара — кластер «сжать PDF до N КБ» на существующем компрессоре.

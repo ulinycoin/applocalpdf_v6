@@ -58,6 +58,18 @@ test('mergeTextLine joins spans and keeps spaces for gaps', () => {
   assert.equal(merged?.text, 'Hello World');
 });
 
+test('mergeTextLine keeps word spaces when span boxes include descent', () => {
+  const spans = [
+    { id: '1', text: 'iPhone User Guide', xRatio: 0.448, yRatio: 0.183, widthRatio: 0.208, heightRatio: 0.044, fontSizeRatio: 0.0241 },
+    { id: '2', text: 'at', xRatio: 0.662, yRatio: 0.178, widthRatio: 0.0218, heightRatio: 0.044, fontSizeRatio: 0.0241 },
+    { id: '3', text: 'support.apple.com/', xRatio: 0.6897, yRatio: 0.178, widthRatio: 0.2169, heightRatio: 0.044, fontSizeRatio: 0.0241 },
+  ];
+
+  const merged = mergeTextLine(spans, spans[0]);
+  assert.ok(merged);
+  assert.equal(merged?.text, 'iPhone User Guide at support.apple.com/');
+});
+
 test('mergeTextLine avoids concatenating distant duplicate run on same baseline', () => {
   const spans = [
     { id: 'a1', text: 'LocalPDF', xRatio: 0.1, yRatio: 0.2, widthRatio: 0.12, heightRatio: 0.03, fontSizeRatio: 0.02 },

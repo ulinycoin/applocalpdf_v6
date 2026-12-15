@@ -16,7 +16,7 @@ import { getStudioEditMessages } from './studio-edit-i18n';
 import { StudioPageEditor, type StudioPageEditorHandle } from './StudioPageEditor';
 import { useStudioEditZoom } from './edit/use-studio-edit-zoom';
 import { usePlatform } from '../../../app/react/platform-context';
-import { renderPageTileUrl } from '../../studio/thumbnail/page-tile-cache';
+import { getPdfPageSizePt, renderPageTileUrl } from '../../studio/thumbnail/page-tile-cache';
 import type { FormFieldElement, WatermarkElement } from './editor-types';
 import type { FontFamilyId } from './inline-text-utils';
 
@@ -49,6 +49,7 @@ export function StudioEditWorkspace({ onClose }: StudioEditWorkspaceProps = {}) 
     const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({ width: 620, height: 840 });
     const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
     const [sharpPageUrl, setSharpPageUrl] = useState<string | null>(null);
+    const [pageSizePt, setPageSizePt] = useState<{ width: number; height: number } | null>(null);
     const [hasPendingDrawnSignature, setHasPendingDrawnSignature] = useState(false);
     const [hasPendingAnnotatePenDraft, setHasPendingAnnotatePenDraft] = useState(false);
     const [pendingDiscard, setPendingDiscard] = useState<(() => void) | null>(null);
@@ -122,6 +123,25 @@ export function StudioEditWorkspace({ onClose }: StudioEditWorkspaceProps = {}) 
 
     const tileUrl = ctrl.preview?.page.thumbnailUrl ?? null;
     const pageImageSrc = sharpPageUrl ?? tileUrl;
+
+    useEffect(() => {
+        const page = ctrl.preview?.page;
+        if (!page) {
+            setPageSizePt(null);
+            return;
+        }
+        let cancelled = false;
+        void getPdfPageSizePt(runtime, page.fileId, page.pageIndex)
+            .then((size) => {
+                if (!cancelled) setPageSizePt(size);
+            })
+            .catch(() => {
+                if (!cancelled) setPageSizePt(null);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [ctrl.preview?.page.fileId, ctrl.preview?.page.pageIndex, runtime]);
 
     /**
      * Reads the rendered page colour under a ratio point. The cover that hides original glyphs should
@@ -773,6 +793,7 @@ export function StudioEditWorkspace({ onClose }: StudioEditWorkspaceProps = {}) 
                                     page={ctrl.preview.page}
                                     width={canvasSize.width}
                                     height={canvasSize.height}
+                                    pageSizePt={pageSizePt ?? undefined}
                                     activeTool={ctrl.tool}
                                     onActiveToolChange={ctrl.setTool}
                                     textLayerSpans={ctrl.textLayerSpans}

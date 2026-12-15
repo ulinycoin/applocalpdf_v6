@@ -38,6 +38,7 @@ export interface StudioPageEditorProps {
     page: PageItem;
     width: number;
     height: number;
+    pageSizePt?: { width: number; height: number };
     activeTool?: StudioEditToolId | null;
     elements: EditElement[];
     onElementsChange: (elements: EditElement[]) => void;
@@ -105,6 +106,7 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
     page: _page,
     width,
     height,
+    pageSizePt,
     activeTool: externalActiveTool = null,
     elements,
     onElementsChange,
@@ -167,6 +169,14 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
 }: StudioPageEditorProps, ref) {
     const canvasRef = useRef<HTMLDivElement | null>(null);
     const dragSessionRef = useRef<DragSession | null>(null);
+
+    // Text sizes live in PDF points. The preview is a CSS-pixel canvas that can be larger than the
+    // page's point size (small-format pages are scaled up to fill the surface), so the on-screen
+    // size must use the same px-per-point factor as the raster, or a 4.5pt line stays 4.5px.
+    const previewPxPerPt = (() => {
+        const pageHeightPt = pageSizePt?.height ?? textLayerSpans.find((span) => span.pageHeightPt)?.pageHeightPt ?? 842;
+        return pageHeightPt > 0 ? height / pageHeightPt : 1;
+    })();
 
     const [internalSelectedElementId, setInternalSelectedElementId] = useState<string | null>(null);
     const selectedElementId = externalSelectedElementId !== undefined ? externalSelectedElementId : internalSelectedElementId;
@@ -721,13 +731,12 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
                     >
                         {el.type === 'text' && (
                             <div className="studio-edit-text" style={{
-                                // fontSize is PDF points; preview raster height maps ≈ page points at scale≈1.
-                                fontSize: el.fontSize,
+                                fontSize: el.fontSize * previewPxPerPt,
                                 color: el.color, fontFamily: toCssFontFamily(el.fontFamily),
                                 fontWeight: el.fontWeight, fontStyle: el.fontStyle, textAlign: el.textAlign,
                                 // Keep line-box math identical to export (half-leading + alphabetic baseline).
                                 lineHeight: el.lineHeight,
-                                letterSpacing: el.letterSpacing,
+                                letterSpacing: el.letterSpacing * previewPxPerPt,
                                 whiteSpace: 'nowrap', position: 'relative', display: 'grid',
                                 overflow: 'visible',
                                 margin: 0,
@@ -735,7 +744,7 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
                                 outline: selectedElementId === el.id ? '1px solid rgba(37, 99, 235, 0.55)' : undefined,
                                 outlineOffset: 2,
                                 minWidth: 48,
-                                minHeight: Math.max(18, el.fontSize * 1.1),
+                                minHeight: Math.max(18, el.fontSize * 1.1 * previewPxPerPt),
                                 cursor: selectedElementId === el.id && textEditor?.id !== el.id ? 'grab' : 'text',
                             }}>
                                 {selectedElementId === el.id && textEditor?.id !== el.id && (
@@ -803,8 +812,8 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
                                     length: (() => {
                                         if (!el.repeatEnabled) return 1;
                                         const charCount = Math.max(4, (el.text || '').trim().length || 0);
-                                        const baseWidthRatio = Math.max(0.08, (el.fontSize * charCount * 0.64) / width);
-                                        const baseHeightRatio = Math.max(0.02, (el.fontSize * 1.35) / height);
+                                        const baseWidthRatio = Math.max(0.08, (el.fontSize * previewPxPerPt * charCount * 0.64) / width);
+                                        const baseHeightRatio = Math.max(0.02, (el.fontSize * previewPxPerPt * 1.35) / height);
                                         const angleRad = Math.abs((el.rotation || 0) * Math.PI / 180);
                                         const cos = Math.abs(Math.cos(angleRad));
                                         const sin = Math.abs(Math.sin(angleRad));
@@ -818,8 +827,8 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
                                     })(),
                                 }).map((_, index) => {
                                     const charCount = Math.max(4, (el.text || '').trim().length || 0);
-                                    const baseWidthRatio = Math.max(0.08, (el.fontSize * charCount * 0.64) / width);
-                                    const baseHeightRatio = Math.max(0.02, (el.fontSize * 1.35) / height);
+                                    const baseWidthRatio = Math.max(0.08, (el.fontSize * previewPxPerPt * charCount * 0.64) / width);
+                                    const baseHeightRatio = Math.max(0.02, (el.fontSize * previewPxPerPt * 1.35) / height);
                                     const angleRad = Math.abs((el.rotation || 0) * Math.PI / 180);
                                     const cos = Math.abs(Math.cos(angleRad));
                                     const sin = Math.abs(Math.sin(angleRad));
@@ -846,7 +855,7 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
                                                 top: `${centerY}%`,
                                                 color: el.color,
                                                 opacity: el.opacity,
-                                                fontSize: el.fontSize,
+                                                fontSize: el.fontSize * previewPxPerPt,
                                                 fontFamily: toCssFontFamily(el.fontFamily),
                                                 fontWeight: el.fontWeight,
                                                 fontStyle: el.fontStyle,

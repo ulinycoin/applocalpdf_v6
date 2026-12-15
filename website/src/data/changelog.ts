@@ -15,6 +15,16 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    title: 'Text editing stays readable on small-format PDF pages',
+    summary:
+      'Clicking a line in Text edit no longer shrinks it to a few pixels on small PDF pages, and word spaces between text runs survive the edit.',
+    items: [
+      'The inline preview now scales text to the rendered page, so a 4.5 pt line stays readable instead of collapsing when picked up.',
+      'Word spaces between separate text runs are kept when a line is edited, so saving does not glue words together.',
+    ],
+  },
+  {
+    date: '2026-12-15',
     title: 'Compress PDF to a target size — 200 KB, 500 KB or 1 MB',
     summary:
       'The Compress panel now has one-click size presets and exact target pages for the limits portals and email gateways enforce.',

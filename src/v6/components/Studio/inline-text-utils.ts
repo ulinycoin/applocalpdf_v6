@@ -361,11 +361,12 @@ export function mergeTextLine(spans: TextLayerSpanLike[], anchor: TextLayerSpanL
     if (i > 0) {
       const prev = mergedCluster[i - 1];
       const gap = current.xRatio - (prev.xRatio + prev.widthRatio);
-      // Improved gap detection: if the gap is significantly larger than typical space
-      if (gap > Math.max(0.0015, current.heightRatio * 0.15)) {
+      // The preview text box includes ascent and descent, so a word gap is much smaller than 15%
+      // of the box height. Compare against the glyph em size (fontSizeRatio) instead, or runs on
+      // such pages get concatenated ("Guide" + "at" + "support" -> "Guideatsupport").
+      const spaceThreshold = Math.max(0.0015, (current.fontSizeRatio ?? current.heightRatio) * 0.15);
+      if (gap > spaceThreshold) {
         if (!mergedText.endsWith(' ') && !current.text.startsWith(' ')) {
-          // If gap is very large (e.g. 2+ character widths), maybe we should add more spaces?
-          // For now, at least ensure one space is there.
           mergedText += ' ';
         }
       }

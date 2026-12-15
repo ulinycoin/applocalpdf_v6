@@ -207,3 +207,15 @@ export async function renderPageTileUrl(
     }
     return URL.createObjectURL(blob);
 }
+
+/** Displayed PDF page size in points (rotation already applied by the viewport). */
+export async function getPdfPageSizePt(
+    runtime: PlatformRuntime,
+    fileId: string,
+    pageIndex: number,
+): Promise<{ width: number; height: number }> {
+    const pdf = await getCachedPdfDocument(fileId, runtime);
+    const pdfPage = await pdf.getPage(pageIndex + 1);
+    const viewport = pdfPage.getViewport({ scale: 1 });
+    return { width: viewport.width, height: viewport.height };
+}
