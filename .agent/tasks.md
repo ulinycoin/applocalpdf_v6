@@ -12,7 +12,9 @@ Last updated: 2026-12-15
 - Попутный дефект на том же клике: `mergeTextLine` (`inline-text-utils.ts`) вставлял пробел между спанами по 15% высоты бокса, а превью-бокс включает descent — на этой странице слова склеивались («Guideatsupport»). Порог теперь по `fontSizeRatio`; тест в `inline-text-utils.test.ts`.
 - e2e `studio-inline-edit.spec.ts`: новый тест «preview keeps a small page text visible at its rendered scale» (страница 200×220 pt, 5 pt → fontSize ≈ 5 × sheetHeight/220).
 
-Проверено: `tsc` 0; `npm test` 639/639; `npm run build` exit 0 (49.87 с); `audit:workerization:strict` 0; e2e `studio-inline-edit` + `studio-edit` 4 passed; в Chromium на реальном файле: sheet 620×629, textarea font-size 15.19 px, строка «Before using iPhone, review the iPhone User Guide at support.apple.com/», 0 ошибок страницы. Не закоммичено — жду OK владельца.
+Проверено: `tsc` 0; `npm test` 639/639; `npm run build` exit 0 (49.87 с); `audit:workerization:strict` 0; e2e `studio-inline-edit` + `studio-edit` 4 passed; в Chromium на реальном файле: sheet 620×629, textarea font-size 15.19 px, строка «Before using iPhone, review the iPhone User Guide at support.apple.com/», 0 ошибок страницы.
+
+Коммит `740cd97`, запушено в `origin/main`, Vercel success. Прод проверен: `/changelog` содержит запись, `/app/studio` отдаёт `assets/index-BP1q4IGu.js`; живой Chromium на `https://localpdf.online/app/studio` с тем же файлом: sheet 620×629, textarea 15.19 px, строка с пробелами, 0 ошибок.
 
 ## Сессия 2026-12-15 (44) — сжатие до точного размера 200 KB / 500 KB / 1 MB + 3 лендинга
 
