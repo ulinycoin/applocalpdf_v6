@@ -20,6 +20,7 @@ export const changelog: ChangelogEntry[] = [
       'The Compress panel now has one-click size presets and exact target pages for the limits portals and email gateways enforce.',
     items: [
       'Pick 200 KB, 500 KB or 1 MB in Compress PDF, or type a custom size in MB. The engine lowers image quality step by step and stops as soon as the file fits.',
+      'The panel states that the last passes reduce color images to grayscale to meet the target.',
       'The result card says honestly when the target was not reached and shows the smallest local result instead of claiming a fit.',
       'Three landing pages open Studio with the matching preset armed: compress PDF to 200 KB, to 500 KB, and to 1 MB.',
     ],

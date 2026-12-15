@@ -8,6 +8,7 @@ Last updated: 2026-12-15
 
 - `src/v6/components/Studio/convert/compress-target.ts`: `COMPRESS_TARGET_PRESETS` (200 KB / 500 KB / 1 MB), `CompressTargetSettings`, `targetBytesFromSettings`, `parseCompressTargetKb`; `compress-target.test.ts` +3 теста.
 - Панель Compress: кнопки-пресеты (`.cvt-seg`, `aria-pressed`), поле MB остаётся кастомным и снимает пресет; deep link `?tool=compress-pdf&target=200` (`StudioShell` → `useStudioConvertController(_, initialTargetKb)`); сообщение о результате по-прежнему честно пишет «target was not reached», если меньше не получилось.
+- В подсказке под целью прямо сказано, что последние проходы ради цели переводят цветные картинки в ч/б (полный отчёт по пропущенным картинкам сознательно не делали — это овер-инженеринг).
 - Сайт: 3 страницы `/features/compress-pdf-to-200-kb|500-kb|1-mb` (CTA ведёт в Studio с `target=`), `FeaturePageData.appParams/relatedSlugs`, `FeaturePageTemplate`, allowlist/priority в `astro.config.mjs`, `route-sources.json`, `featurePages.ts`, `shared/seo-app-targets.ts` + `shared/app-routes.ts`, changelog 2026-12-15, секция и ссылки в `compress-pdf.ts`, `llms.txt`/`llm.txt`/`.well-known/llm.txt`.
 - e2e `compress-scan.spec.ts`: +2 теста (пресет 200 KB, deep link), всего 5 passed.
 

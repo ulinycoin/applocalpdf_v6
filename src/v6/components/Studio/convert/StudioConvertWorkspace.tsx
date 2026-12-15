@@ -542,7 +542,8 @@ export function StudioConvertWorkspace({ onClose, initialTool, initialTargetKb }
                       />
                       <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>
                         Pick a preset or enter a custom size in MB. Quality drops step by step until the file fits;
-                        if the smallest result is still larger, the result says so.
+                        the last passes also reduce color images to grayscale. If the smallest result is still
+                        larger, the result says so.
                       </div>
                     </div>
                   </div>
