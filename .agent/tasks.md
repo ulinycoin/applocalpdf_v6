@@ -14,7 +14,7 @@ Last updated: 2026-12-15
 
 Проверено: `tsc` 0; `npm test` 638/638; `npm run build` exit 0; `build:web` 91 страница; `audit:seo` passed; `audit:workerization:strict` 0; eslint изменённых файлов 0 ошибок (13 старых warning); e2e 5 passed (200 KB: 5 762 972 → 163 069 байт; 0.1 MB: 101 166); Chromium 1280/390: лендинг с `target=200`, overflow 0; в Studio на 390 пресеты в ряд (348 px), 200 KB `aria-pressed=true`, ввод MB снимает пресет, overflow 0.
 
-Коммит `b290664` (фича) + отдельный коммит lastmod/журнал. Не запушено.
+Коммиты `b290664` (фича), `3f3fdcf` (lastmod + журнал), `5507c7a` (строка про ч/б + changelog); запушено `83f13c9..5507c7a` в `origin/main`, Vercel задеплоил. Прод проверен: `/features/compress-pdf-to-200-kb|500-kb|1-mb` — 200 и в sitemap, CTA с `target=200|500|1024`; `/app/studio` отдаёт lazy-чанк `StudioConvertWorkspace-Cq-Bcoep.js` с пресетами и подсказкой про ч/б; живой Chromium 390: deep link `?tool=compress-pdf&target=200` открывает Compress с активным пресетом 200 KB, overflow 0, ошибок 0.
 
 ## Сессия 2026-12-14 (43) — pdf_shapes по глифам + снят 5-страничный гейт Auto-TOC
 
