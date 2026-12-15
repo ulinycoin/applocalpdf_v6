@@ -1,6 +1,19 @@
 # Active Tasks
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
+
+## Сессия 2026-12-15 (44) — сжатие до точного размера 200 KB / 500 KB / 1 MB + 3 лендинга
+
+Владелец: «делай» на идею из радара — кластер «сжать PDF до N КБ» на существующем компрессоре.
+
+- `src/v6/components/Studio/convert/compress-target.ts`: `COMPRESS_TARGET_PRESETS` (200 KB / 500 KB / 1 MB), `CompressTargetSettings`, `targetBytesFromSettings`, `parseCompressTargetKb`; `compress-target.test.ts` +3 теста.
+- Панель Compress: кнопки-пресеты (`.cvt-seg`, `aria-pressed`), поле MB остаётся кастомным и снимает пресет; deep link `?tool=compress-pdf&target=200` (`StudioShell` → `useStudioConvertController(_, initialTargetKb)`); сообщение о результате по-прежнему честно пишет «target was not reached», если меньше не получилось.
+- Сайт: 3 страницы `/features/compress-pdf-to-200-kb|500-kb|1-mb` (CTA ведёт в Studio с `target=`), `FeaturePageData.appParams/relatedSlugs`, `FeaturePageTemplate`, allowlist/priority в `astro.config.mjs`, `route-sources.json`, `featurePages.ts`, `shared/seo-app-targets.ts` + `shared/app-routes.ts`, changelog 2026-12-15, секция и ссылки в `compress-pdf.ts`, `llms.txt`/`llm.txt`/`.well-known/llm.txt`.
+- e2e `compress-scan.spec.ts`: +2 теста (пресет 200 KB, deep link), всего 5 passed.
+
+Проверено: `tsc` 0; `npm test` 638/638; `npm run build` exit 0; `build:web` 91 страница; `audit:seo` passed; `audit:workerization:strict` 0; eslint изменённых файлов 0 ошибок (13 старых warning); e2e 5 passed (200 KB: 5 762 972 → 163 069 байт; 0.1 MB: 101 166); Chromium 1280/390: лендинг с `target=200`, overflow 0; в Studio на 390 пресеты в ряд (348 px), 200 KB `aria-pressed=true`, ввод MB снимает пресет, overflow 0.
+
+Коммит `b290664` (фича) + отдельный коммит lastmod/журнал. Не запушено.
 
 ## Сессия 2026-12-14 (43) — pdf_shapes по глифам + снят 5-страничный гейт Auto-TOC
 
