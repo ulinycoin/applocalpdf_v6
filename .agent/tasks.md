@@ -38,8 +38,11 @@ Frequency» и строку «Or go to…»; Save даёт True Replace (`patche
 `applyStudioTextEditsToPdfBytes` на том же файле: `trueReplaceApplied: true`, ресурсы шрифтов
 остались `/T1_0 → SFProText-Light`, `/T1_1 → LightItalic`, `/T1_2 → Medium`.
 
-Локально, не закоммичено и не запушено (нужен OK владельца). Изменено 16 файлов + новый
-`src/v6/components/Studio/embedded-preview-fonts.ts`; запись в `website/src/data/changelog.ts` от 2026-12-15.
+Коммиты `92d19f9` (фикс) и `e41a247` (журнал), запушено `c9c2fa3..e41a247` в `origin/main`.
+Прод проверен: `/app/studio` отдаёт `assets/index-DQAKQiUo.js`; `/changelog` и `/changelog.xml`
+содержат запись «Edited text keeps the document font and stays on its line». В живом Chromium на
+`https://localpdf.online/app/studio` с файлом владельца строка 12 открывается в
+`localpdf-embedded-1` 15,211 px, 0 ошибок страницы; после Save строка остаётся светлой, как соседи.
 
 ## Сессия 2026-12-15 (45) — превью текста в редакторе на маленьких страницах
 
