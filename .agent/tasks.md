@@ -2,6 +2,45 @@
 
 Last updated: 2026-12-15
 
+## Сессия 2026-12-15 (46) — Edit Text: WYSIWYG-превью и сохранение в исходном шрифте
+
+Владелец после коммита `740cd97` на том же файле `ma2092_iphone-14-pro-info.pdf`:
+«шрифт становится жирнее и происходит наложение на верхнюю строку».
+
+- Причины: (1) превью после клика рисовалось подставным `Helvetica`/400, хотя в PDF тело набрано
+  встроенным `SFProText-Light`; (2) белая плашка выделяемой строки строилась по полному
+  ascent/descent шрифта и заходила на строку выше, а `textarea` в 2 строки накрывал нижнюю;
+  (3) при сохранении `SFProText-Light` считается не `simpleLatin` (у него `/Encoding` — словарь
+  с `/BaseEncoding /WinAnsiEncoding` и `/Differences [30 /mu.grek /nonbreakingspace…]`), поэтому
+  True Replace отказывал (`SOURCE_FONT_UNSUPPORTED`) и строка перерисовывалась запасным
+  `Helvetica` — отсюда жирнее и другое начертание на листе.
+- Превью: `StudioPageEditor.tsx` позиционирует текст по baseline (`previewTextBaselineOffset`,
+  `previewTextVerticalShift`), `min-height`/`rows=1`, разметка подсветки spans по ink-границам
+  (`spanInkVerticalBounds` в `inline-text-utils.ts`: ascent 0.95em, descent 0.25em).
+  `TextTool.ts` строит белый прямоугольник по ink-границам, а не по полному метрическому боксу.
+- Встроенные шрифты: `pdf-text-layer-extractor.ts` собирает `fonts` из `page.commonObjs` в
+  `getOperatorList` (`fontExtraProperties: true`), контракт `WorkerEmbeddedPreviewFonts`;
+  `embedded-preview-fonts.ts` регистрирует `FontFace` и отдаёт `localpdf-embedded-N` для текста.
+- Сохранение: `source-font.ts` добавляет `latinLiteralSafe` и `encodingOverrides`; `Differences`
+  на неиспользуемых кодах больше не блокируют правку на месте, а совпадение с кодом
+  заменяемого текста по-прежнему уводит на подставной путь. `studio-text-edit-applier.ts`
+  проверяет коды через `usesOverriddenEncodingCode`.
+- Цвет: парсер контент-стрима читает `k` (CMYK) — `0 0 0 1 k` даёт `#000000`.
+- Тесты: `source-font.test.ts` (+2), `studio-text-edit-applier.test.ts` (+2), `pdf-content-stream-parser.test.ts`,
+  `inline-text-utils.test.ts` (ink-границы, baseline, ширина).
+
+Проверено: `tsc` 0; `npm test` 648/648; `npm run build` exit 0 (45,29 с); `npm run build:web` 91 страница;
+`audit:workerization:strict` 0; eslint изменённых файлов 0 ошибок; e2e `studio-inline-edit` + `studio-edit-text-save` + `studio-edit` + `studio-edit-overlay-background` + `studio-edit-cff-font` — 9 passed.
+В Chromium на локальной сборке (4173) с файлом владельца: при клике на строку 12 превью
+встроенным `localpdf-embedded-1` (15,21 px), плашка не перекрывает «Exposure to Radio
+Frequency» и строку «Or go to…»; Save даёт True Replace (`patchedLiteral: 1`), строка на листе
+остаётся `SFProText-Light` и совпадает по весу с соседями. В Node-стенде результат
+`applyStudioTextEditsToPdfBytes` на том же файле: `trueReplaceApplied: true`, ресурсы шрифтов
+остались `/T1_0 → SFProText-Light`, `/T1_1 → LightItalic`, `/T1_2 → Medium`.
+
+Локально, не закоммичено и не запушено (нужен OK владельца). Изменено 16 файлов + новый
+`src/v6/components/Studio/embedded-preview-fonts.ts`; запись в `website/src/data/changelog.ts` от 2026-12-15.
+
 ## Сессия 2026-12-15 (45) — превью текста в редакторе на маленьких страницах
 
 Владелец: «при клике по строке уменьшается размер, что не видно ни чего» — прод, инструмент Edit Text, файл `ma2092_iphone-14-pro-info.pdf`.
