@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useLocation, useNavigate } from 'react-router-dom';
 import { usePlatform } from '../../../../app/react/platform-context';
 import { useStudioExportOfferState } from '../../../../app/react/studio-export-offer-context';
-import { targetBytesFromMb } from './compress-target';
+import { targetBytesFromSettings } from './compress-target';
 
 import { defaultFilePreviewService } from '../../../preview/preview-service';
 import { PipelineRunner } from '../../../studio/pipeline/PipelineRunner';
@@ -46,6 +46,8 @@ export interface StudioCompressPdfSettings {
   quality: 'low' | 'medium' | 'high';
   /** Free-text megabytes from the panel; empty means "no target, use the preset". */
   targetMb: string;
+  /** One-click target in KB (200, 500, 1024); wins over targetMb when set. */
+  targetPresetKb: number | null;
 }
 
 
@@ -169,7 +171,10 @@ function maybePdfName(fileName: string): boolean {
   return fileName.toLowerCase().endsWith('.pdf');
 }
 
-export function useStudioConvertController(initialToolOverride?: StudioConvertToolId) {
+export function useStudioConvertController(
+  initialToolOverride?: StudioConvertToolId,
+  initialCompressTargetKb?: number | null,
+) {
   const { runtime } = usePlatform();
   const { showOffer } = useStudioExportOfferState();
   const billingPlan = useSyncExternalStore(
@@ -220,6 +225,7 @@ export function useStudioConvertController(initialToolOverride?: StudioConvertTo
   const [compressPdfSettings, setCompressPdfSettingsState] = useState<StudioCompressPdfSettings>({
     quality: 'medium',
     targetMb: '',
+    targetPresetKb: initialCompressTargetKb ?? null,
   });
   // Patch-shaped on purpose: the panel changes one control at a time and must not have to resend the rest.
   const setCompressPdfSettings = useCallback((patch: Partial<StudioCompressPdfSettings>) => {
@@ -654,7 +660,7 @@ export function useStudioConvertController(initialToolOverride?: StudioConvertTo
           : activeTool === 'compress-pdf'
             ? {
               quality: compressPdfSettings.quality,
-              targetBytes: targetBytesFromMb(compressPdfSettings.targetMb),
+              targetBytes: targetBytesFromSettings(compressPdfSettings),
             }
           : {
             format: extractImagesSettings.format,
@@ -816,6 +822,7 @@ export function useStudioConvertController(initialToolOverride?: StudioConvertTo
     pdfToJpgSettings.quality,
     compressPdfSettings.quality,
     compressPdfSettings.targetMb,
+    compressPdfSettings.targetPresetKb,
     resetWorkspace,
     runtime.runner,
     runtime.telemetry,

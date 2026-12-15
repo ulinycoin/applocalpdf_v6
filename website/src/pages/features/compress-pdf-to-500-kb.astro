@@ -1,0 +1,11 @@
+---
+import FeaturePageTemplate from '../../components/marketing/FeaturePageTemplate.astro';
+import { getFeaturePage } from '../../data/featurePages';
+
+const page = getFeaturePage('compress-pdf-to-500-kb');
+if (!page) {
+  throw new Error('Missing feature page data for compress-pdf-to-500-kb');
+}
+---
+
+<FeaturePageTemplate page={page} />

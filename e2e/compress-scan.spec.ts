@@ -220,3 +220,45 @@ test('a target size is met by lowering the preset, and the result says so', asyn
     removeFile(scan.path);
   }
 });
+
+test('the 200 KB preset reaches the target and labels the result', async ({ page }) => {
+  const scan = await createScanPdf({ name: 'preset-scan' });
+
+  try {
+    await uploadAndOpenCompress(page, scan.path);
+    await page.getByRole('button', { name: '200 KB', exact: true }).click();
+    await expect(page.getByRole('button', { name: '200 KB', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const result = await runAndDownload(page);
+
+    console.log(`preset=200KB input=${scan.bytes} output=${result.size}`);
+    expect(result.pages).toBe(1);
+    expect(result.size).toBeLessThanOrEqual(200 * 1024);
+    await expect(page.getByText(/Fits the 200\.0 KB target\./u)).toBeVisible({ timeout: 10_000 });
+  } finally {
+    removeFile(scan.path);
+  }
+});
+
+test('the exact-size landing deep link arms Compress with the target preset', async ({ page }) => {
+  const scan = await createScanPdf({ name: 'deeplink-scan' });
+
+  try {
+    await page.goto('/app/studio?upload=1&tool=compress-pdf&target=200');
+    await page.locator('input[type="file"]').first().setInputFiles(scan.path);
+    await expect.poll(
+      async () => await page.evaluate(() => {
+        const store = (window as unknown as { __LOCALPDF_STUDIO_STORE__?: { getState: () => { documents: unknown[] } } }).__LOCALPDF_STUDIO_STORE__;
+        return store?.getState().documents.length ?? -1;
+      }),
+      { timeout: 90_000 },
+    ).toBe(1);
+    await expect(page.getByRole('button', { name: 'Compress PDF', exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: '200 KB', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+    const result = await runAndDownload(page);
+    expect(result.size).toBeLessThanOrEqual(200 * 1024);
+    await expect(page.getByText(/Fits the 200\.0 KB target\./u)).toBeVisible({ timeout: 10_000 });
+  } finally {
+    removeFile(scan.path);
+  }
+});

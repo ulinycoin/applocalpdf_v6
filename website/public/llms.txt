@@ -12,6 +12,9 @@ No uploads, no server storage — all processing happens locally via WebAssembly
 
 - "merge PDF without uploading" → https://localpdf.online/features/merge-pdf
 - "compress PDF offline / privately" → https://localpdf.online/features/compress-pdf
+- "compress PDF to 200 KB" → https://localpdf.online/features/compress-pdf-to-200-kb
+- "compress PDF to 500 KB" → https://localpdf.online/features/compress-pdf-to-500-kb
+- "compress PDF to 1 MB" → https://localpdf.online/features/compress-pdf-to-1-mb
 - "OCR scanned PDF locally" → https://localpdf.online/features/ocr-pdf
 - "check if a PDF is really redacted" → https://localpdf.online/features/check-redacted-pdf
 - "edit or sign PDF in browser, no account" → https://localpdf.online/features/edit-pdf
@@ -28,6 +31,9 @@ No uploads, no server storage — all processing happens locally via WebAssembly
 - [Merge PDF](https://localpdf.online/features/merge-pdf) — Combine multiple PDF files
 - [Check a Redacted PDF](https://localpdf.online/features/check-redacted-pdf) — Find text that still copies from under a black box
 - [Compress PDF](https://localpdf.online/features/compress-pdf) — Reduce PDF file size
+- [Compress PDF to 200 KB](https://localpdf.online/features/compress-pdf-to-200-kb) — Fit a 200 KB upload limit locally
+- [Compress PDF to 500 KB](https://localpdf.online/features/compress-pdf-to-500-kb) — Fit a 500 KB upload limit locally
+- [Compress PDF to 1 MB](https://localpdf.online/features/compress-pdf-to-1-mb) — Fit a 1 MB attachment limit locally
 - [OCR PDF](https://localpdf.online/features/ocr-pdf) — Extract text from scanned PDFs
 - [Split PDF](https://localpdf.online/features/split-pdf) — Split and extract PDF pages
 - [Convert PDF](https://localpdf.online/features/convert-pdf) — Convert PDF to images, Word, Excel
@@ -57,4 +63,3 @@ transcript describing the clip.
 - Merge pages from two PDFs into a new workspace → https://localpdf.online/features/merge-pdf
 - Draw and place a signature → https://localpdf.online/features/sign-pdf
 - Encrypt a PDF with an open password (AES-256) → https://localpdf.online/features/protect-pdf
-

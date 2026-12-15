@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { LinearIcon } from '../../icons/linear-icon';
 import { useStudioConvertController } from './use-studio-convert-controller';
-import { targetBytesFromMb } from './compress-target';
+import { COMPRESS_TARGET_PRESETS, targetBytesFromSettings } from './compress-target';
 import { trackMonetizationEvent, trackPaywallShown } from '../../../../app/react/monetization-telemetry';
 import { openCheckout } from '../../../../app/react/billing';
 import { getPrimaryPaidOffer } from '../../../../app/platform/checkout-offers';
@@ -13,6 +13,7 @@ import { createZipBlob } from '../../../utils/zip';
 interface StudioConvertWorkspaceProps {
   onClose?: () => void;
   initialTool?: string;
+  initialTargetKb?: number | null;
 }
 
 const TOOL_META: Record<string, { title: string; desc: string; runLabel: (pageCount: number) => string }> = {
@@ -122,10 +123,13 @@ function OcrPaywallOverlay({
   );
 }
 
-export function StudioConvertWorkspace({ onClose, initialTool }: StudioConvertWorkspaceProps = {}) {
+export function StudioConvertWorkspace({ onClose, initialTool, initialTargetKb }: StudioConvertWorkspaceProps = {}) {
   const { runtime } = usePlatform();
   const { showOffer } = useStudioExportOfferState();
-  const ctrl = useStudioConvertController(initialTool as import('./use-studio-convert-controller').StudioConvertToolId | undefined);
+  const ctrl = useStudioConvertController(
+    initialTool as import('./use-studio-convert-controller').StudioConvertToolId | undefined,
+    initialTargetKb ?? null,
+  );
 
   const meta = useMemo(() => (ctrl.activeTool ? (TOOL_META[ctrl.activeTool] ?? TOOL_META['ocr-pdf']) : TOOL_META['ocr-pdf']), [ctrl.activeTool]);
   const toolIconName = ctrl.activeTool ? (TOOL_ICONS[ctrl.activeTool] ?? 'file') : 'file';
@@ -156,7 +160,7 @@ export function StudioConvertWorkspace({ onClose, initialTool }: StudioConvertWo
   const compressSavedPercent = ctrl.compressResultSummary && ctrl.compressResultSummary.inputBytes > 0
     ? Math.max(0, Math.round((compressSavedBytes / ctrl.compressResultSummary.inputBytes) * 100))
     : 0;
-  const compressTargetBytes = targetBytesFromMb(ctrl.compressPdfSettings.targetMb);
+  const compressTargetBytes = targetBytesFromSettings(ctrl.compressPdfSettings);
 
   // File size tracking for compress PDF tool
   const [fileSizeBytes, setFileSizeBytes] = useState<number | null>(null);
@@ -497,6 +501,30 @@ export function StudioConvertWorkspace({ onClose, initialTool }: StudioConvertWo
                     </div>
                     <div className="cvt-field" style={{ marginTop: 12 }}>
                       <div className="cvt-field-label">Target size (optional)</div>
+                      <div
+                        className="cvt-seg"
+                        role="group"
+                        aria-label="Target size presets"
+                        style={{ marginBottom: 8 }}
+                      >
+                        {COMPRESS_TARGET_PRESETS.map((preset) => {
+                          const active = ctrl.compressPdfSettings.targetPresetKb === preset.kb;
+                          return (
+                            <button
+                              key={preset.kb}
+                              type="button"
+                              className={`cvt-seg-btn${active ? ' active' : ''}`}
+                              aria-pressed={active}
+                              onClick={() => ctrl.setCompressPdfSettings({
+                                targetPresetKb: active ? null : preset.kb,
+                                targetMb: '',
+                              })}
+                            >
+                              {preset.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                       <input
                         type="number"
                         className="cvt-select"
@@ -506,11 +534,15 @@ export function StudioConvertWorkspace({ onClose, initialTool }: StudioConvertWo
                         placeholder="e.g. 10"
                         aria-label="Target size in megabytes"
                         value={ctrl.compressPdfSettings.targetMb}
-                        onChange={(e) => ctrl.setCompressPdfSettings({ targetMb: e.target.value })}
+                        onChange={(e) => ctrl.setCompressPdfSettings({
+                          targetMb: e.target.value,
+                          targetPresetKb: null,
+                        })}
                         style={{ width: 110 }}
                       />
                       <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>
-                        MB. Overrides the preset: quality drops until the file fits.
+                        Pick a preset or enter a custom size in MB. Quality drops step by step until the file fits;
+                        if the smallest result is still larger, the result says so.
                       </div>
                     </div>
                   </div>

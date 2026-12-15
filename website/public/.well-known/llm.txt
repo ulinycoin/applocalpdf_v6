@@ -26,6 +26,9 @@ LocalPDF is a privacy-first PDF app for people who need to edit, merge, OCR, com
 ## Best pages by intent
 - "merge PDF without uploading" → https://localpdf.online/features/merge-pdf
 - "compress PDF offline / privately" → https://localpdf.online/features/compress-pdf
+- "compress PDF to 200 KB" → https://localpdf.online/features/compress-pdf-to-200-kb
+- "compress PDF to 500 KB" → https://localpdf.online/features/compress-pdf-to-500-kb
+- "compress PDF to 1 MB" → https://localpdf.online/features/compress-pdf-to-1-mb
 - "OCR scanned PDF locally" → https://localpdf.online/features/ocr-pdf
 - "edit or sign PDF in browser, no account" → https://localpdf.online/features/edit-pdf
 - "is LocalPDF safe / where do files go" → https://localpdf.online/security
@@ -67,6 +70,9 @@ LocalPDF is a privacy-first PDF app for people who need to edit, merge, OCR, com
 - https://localpdf.online/features/merge-pdf
 - https://localpdf.online/features/ocr-pdf
 - https://localpdf.online/features/compress-pdf
+- https://localpdf.online/features/compress-pdf-to-200-kb
+- https://localpdf.online/features/compress-pdf-to-500-kb
+- https://localpdf.online/features/compress-pdf-to-1-mb
 - https://localpdf.online/features/split-pdf
 - https://localpdf.online/features/sign-pdf
 - https://localpdf.online/features/convert-pdf

@@ -70,9 +70,21 @@ export const compress_pdf: FeaturePageData = {
         },
       ],
     },
+    sections: [
+      {
+        title: 'Compress to a target size: 200 KB, 500 KB or 1 MB',
+        paragraphs: [
+          'Many portals and email gateways refuse a file above a fixed limit. The Compress panel takes a target size: pick the 200 KB, 500 KB or 1 MB preset, or type any size in megabytes. With a target set, the engine re-encodes images in steps and stops as soon as the file fits.',
+          'A target is a ceiling, not a guarantee. If the smallest result the local engine can produce is still larger, the result screen says the target was not reached and shows the achieved size instead of claiming a fit.',
+        ],
+      },
+    ],
     blogLinks: [
       { href: '/security', title: 'Security & privacy model' },
       { href: '/features/merge-pdf', title: 'Merge PDF locally' },
+      { href: '/features/compress-pdf-to-200-kb', title: 'Compress PDF to 200 KB' },
+      { href: '/features/compress-pdf-to-500-kb', title: 'Compress PDF to 500 KB' },
+      { href: '/features/compress-pdf-to-1-mb', title: 'Compress PDF to 1 MB' },
     ],
     monetizationBlock: {
       eyebrow: 'Free vs Pro',

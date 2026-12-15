@@ -1,6 +1,9 @@
 import type { CanvasToolId, FeaturePageSlug } from '../../../shared/seo-app-targets';
 import { auto_toc_pdf } from './features/auto-toc-pdf';
 import { compress_pdf } from './features/compress-pdf';
+import { compress_pdf_to_200_kb } from './features/compress-pdf-to-200-kb';
+import { compress_pdf_to_500_kb } from './features/compress-pdf-to-500-kb';
+import { compress_pdf_to_1_mb } from './features/compress-pdf-to-1-mb';
 import { convert_pdf } from './features/convert-pdf';
 import { edit_pdf } from './features/edit-pdf';
 import { merge_pdf } from './features/merge-pdf';
@@ -41,6 +44,10 @@ export interface FeaturePageData {
   canvasTool: CanvasToolId | null;
   /** Studio rail tool to arm when the page's entry point is not a canvas tool. */
   appTool?: string;
+  /** Extra query parameters for the Studio deep link (e.g. `target: '200'` for the Compress presets). */
+  appParams?: Record<string, string>;
+  /** Hand-picked related pages; defaults to the first three other feature pages. */
+  relatedSlugs?: FeaturePageSlug[];
   eyebrow: string;
   capabilities: string[];
   whyLocal: string[];
@@ -101,6 +108,9 @@ export const featurePages: FeaturePageData[] = [
   protect_pdf,
   redact_pdf,
   check_redacted_pdf,
+  compress_pdf_to_200_kb,
+  compress_pdf_to_500_kb,
+  compress_pdf_to_1_mb,
 ];
 
 export function getFeaturePage(slug: string) {

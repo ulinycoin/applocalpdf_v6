@@ -11,6 +11,7 @@ import { StudioDocument } from './StudioDocument';
 import { DetachedPageObject } from './DetachedPageObject';
 import { StudioToolRail, StudioToolSheet } from './StudioToolRail';
 import type { StudioConvertToolId } from './convert/use-studio-convert-controller';
+import { parseCompressTargetKb } from './convert/compress-target';
 import { ThumbnailService } from '../../studio/thumbnail/thumbnail-service';
 import { pauseTileRendering, resumeTileRendering } from '../../studio/thumbnail/page-tile-cache';
 import { StudioTimeline } from './branching/StudioTimeline';
@@ -536,6 +537,13 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
         pendingCanvasToolRef.current = requested;
         return true;
     });
+    // Exact-size landing pages deep link ?target=<KB>; the Compress panel consumes it on mount.
+    const [pendingCompressTargetKb, setPendingCompressTargetKb] = useState<number | null>(() => {
+        if (typeof window === 'undefined') {
+            return null;
+        }
+        return parseCompressTargetKb(new URLSearchParams(window.location.search).get('target'));
+    });
     const [isCoarsePointer, setIsCoarsePointer] = useState(() => (
         typeof window !== 'undefined'
         && typeof window.matchMedia === 'function'
@@ -663,6 +671,11 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
         clearEditSession();
         setInteractionMode(null);
     }, [clearEditSession, setInteractionMode]);
+
+    const handleConvertOverlayClose = useCallback(() => {
+        setPendingCompressTargetKb(null);
+        handleOverlayClose();
+    }, [handleOverlayClose]);
 
     const startEditFromCanvas = useCallback((initialTool: StudioEditToolId) => {
         const target = resolveEditTarget();
@@ -1914,7 +1927,7 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
                                     ? <StudioAgentPanelLazy onClose={handleOverlayClose} runtime={runtime} />
                                     : overlayMode === 'privacy-audit'
                                         ? <StudioPrivacyAuditPanelLazy onClose={handleOverlayClose} inputFileId={activeDocument?.pages[0]?.fileId ?? ''} fileName={activeDocument?.name ?? 'document.pdf'} runtime={runtime} onCleanResult={handlePrivacyCleanResult} plan={billingContext.plan} />
-                                        : <StudioConvertWorkspace onClose={handleOverlayClose} initialTool={overlayMode} />
+                                        : <StudioConvertWorkspace onClose={handleConvertOverlayClose} initialTool={overlayMode} initialTargetKb={pendingCompressTargetKb} />
                         }
                     </Suspense>
                 </div>,

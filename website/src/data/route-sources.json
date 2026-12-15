@@ -41,6 +41,18 @@
   "/features/compress-pdf": [
     "src/data/features/compress-pdf.ts"
   ],
+  "/features/compress-pdf-to-200-kb": [
+    "src/data/features/compress-pdf-to-200-kb.ts",
+    "src/pages/features/compress-pdf-to-200-kb.astro"
+  ],
+  "/features/compress-pdf-to-500-kb": [
+    "src/data/features/compress-pdf-to-500-kb.ts",
+    "src/pages/features/compress-pdf-to-500-kb.astro"
+  ],
+  "/features/compress-pdf-to-1-mb": [
+    "src/data/features/compress-pdf-to-1-mb.ts",
+    "src/pages/features/compress-pdf-to-1-mb.astro"
+  ],
   "/features/convert-pdf": [
     "src/data/features/convert-pdf.ts"
   ],

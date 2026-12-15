@@ -11,6 +11,10 @@ export const FEATURE_PAGE_CANVAS_TOOLS = {
   'merge-pdf': null,
   'ocr-pdf': 'ocr-pdf',
   'compress-pdf': 'compress-pdf',
+  // Exact-size landing pages open the same Compress panel, with the target preset armed.
+  'compress-pdf-to-200-kb': 'compress-pdf',
+  'compress-pdf-to-500-kb': 'compress-pdf',
+  'compress-pdf-to-1-mb': 'compress-pdf',
   'split-pdf': null,
   'sign-pdf': 'sign',
   'convert-pdf': null,

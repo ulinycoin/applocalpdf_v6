@@ -1,6 +1,6 @@
 ---
 import MarketingLayout from '../../layouts/MarketingLayout.astro';
-import { featurePages, type FeaturePageData } from '../../data/featurePages';
+import { featurePages, getFeaturePage, type FeaturePageData } from '../../data/featurePages';
 import { LOCAL_PROCESSING_SCOPE } from '../../data/privacy-claims';
 import { buildVideoObjects } from '../../utils/video-object';
 import { getAppUrl } from '../../utils/app-url';
@@ -14,8 +14,18 @@ const canonical = `https://localpdf.online/features/${page.slug}`;
 // Every feature page opens the Studio canvas (where the tools live) and arms the tool for that
 // page; merge/split/convert have no separate tool, so the canvas itself is the destination.
 const armedTool = page.appTool ?? page.canvasTool;
-const appUrl = getAppUrl('studio', armedTool ? { upload: '1', tool: armedTool } : { upload: '1' });
-const relatedPages = featurePages.filter((item) => item.slug !== page.slug).slice(0, 3);
+const appUrl = getAppUrl('studio', {
+  upload: '1',
+  ...(armedTool ? { tool: armedTool } : {}),
+  ...page.appParams,
+});
+const relatedPages = (
+  page.relatedSlugs
+    ? page.relatedSlugs
+      .map((slug) => getFeaturePage(slug))
+      .filter((item): item is FeaturePageData => Boolean(item))
+    : featurePages.filter((item) => item.slug !== page.slug)
+).slice(0, 3);
 const howItWorksSchema = page.howItWorks.length > 0 ? {
   '@context': 'https://schema.org',
   '@type': 'HowTo',

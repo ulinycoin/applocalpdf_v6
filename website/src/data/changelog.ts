@@ -14,6 +14,22 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-15',
+    title: 'Compress PDF to a target size — 200 KB, 500 KB or 1 MB',
+    summary:
+      'The Compress panel now has one-click size presets and exact target pages for the limits portals and email gateways enforce.',
+    items: [
+      'Pick 200 KB, 500 KB or 1 MB in Compress PDF, or type a custom size in MB. The engine lowers image quality step by step and stops as soon as the file fits.',
+      'The result card says honestly when the target was not reached and shows the smallest local result instead of claiming a fit.',
+      'Three landing pages open Studio with the matching preset armed: compress PDF to 200 KB, to 500 KB, and to 1 MB.',
+    ],
+    links: [
+      { label: 'Compress to 200 KB', href: '/features/compress-pdf-to-200-kb' },
+      { label: 'Compress to 500 KB', href: '/features/compress-pdf-to-500-kb' },
+      { label: 'Compress to 1 MB', href: '/features/compress-pdf-to-1-mb' },
+    ],
+  },
+  {
     date: '2026-12-14',
     title: 'Auto-TOC works on free documents of any length',
     summary:
