@@ -25,7 +25,8 @@ Last updated: 2026-12-17
 
 Гейты: `tsc` 0; `npm test` 654/654; `npm run build` exit 0; `audit:workerization:strict` 0;
 eslint изменённых файлов 0 ошибок; e2e `studio-edit-text-save` + `studio-inline-edit` 6 passed.
-Локально, не закоммичено и не запушено (нужен OK владельца).
+Коммит `edc596f` (фикс) + `27675b0` (журнал), запушено `aafcc43..27675b0` в `origin/main`.
+Прод: `/app/studio` отдаёт `assets/index-BsaGANwN.js`, запись в `/changelog` на месте.
 
 ## Сессия 2026-12-17 (48) — Перелистывание страниц внутри Edit-воркспейса
 
@@ -57,7 +58,8 @@ eslint изменённых файлов 0 ошибок; e2e `studio-edit-text-s
 регрессия `studio-inline-edit` + `studio-edit-text-save` + `studio-edit` +
 `studio-edit-overlay-background` + `studio-edit-save-undo-redo` — 9 passed. В живом Chromium на
 `ma2092_iphone-14-pro-info.pdf`: индикатор «Page 1 / 8» → после Next «Page 2 / 8», text-layer
-обновился, 0 pageerror. Локально, не закоммичено и не запушено (нужен OK владельца).
+обновился, 0 pageerror. Коммит `edc596f`, запушено в `origin/main`; прод
+`assets/index-BsaGANwN.js`, живой Chromium на проде: `Page 1 / 8` → `Page 2 / 8`, 0 pageerror.
 
 ## Сессия 2026-12-17 (47) — Auto-TOC находит заголовки в кириллице и других нелатинских документах
 
@@ -88,9 +90,8 @@ eslint изменённых файлов 0 ошибок; e2e `studio-edit-text-s
 кликабельные ссылки на верные страницы.
 
 Гейты: `npm test` 652/652; `npm run build` exit 0; `npm run build:web` 91 страница;
-`audit:workerization:strict` 0; eslint изменённых файлов 0 ошибок. Локально, не закоммичено и не
-запушено (нужен OK владельца); изменены `src/plugins/auto-toc/logic/index.ts`, его тесты,
-`website/src/data/changelog.ts`, `.agent/tasks.md`.
+`audit:workerization:strict` 0; eslint изменённых файлов 0 ошибок. Коммит `edc596f`, запушено в
+`origin/main` (`aafcc43..27675b0`); прод: `/changelog` содержит запись про Auto-TOC.
 
 ## Сессия 2026-12-15 (46) — Edit Text: WYSIWYG-превью и сохранение в исходном шрифте
 
