@@ -1,6 +1,96 @@
 # Active Tasks
 
-Last updated: 2026-12-15
+Last updated: 2026-12-17
+
+## Сессия 2026-12-17 (49) — Edit Text: плашка не накрывает соседние строки при плотном интерлиньяже
+
+Владелец на `Новогодние_рецепты_Бонус(corrected).pdf.pdf`, стр. 11, заголовок Type3 29,3 pt
+с межстрочным 24 pt: «нахлест на верхнюю строку мы вроде фиксили?» Плюс остановил попытку
+подгонять `gap` под конкретный документ («костыль»).
+
+- Причина: `textInkVerticalBounds` использовал фиксированные 0,95/0,25 em (1,2em всего), а
+  у заголовка интерлиньяж 0,82em — плашка залезала на соседнюю строку.
+- Первая попытка (подбор `gap` и расширение до 1em) отклонена владельцем как подгонка под файл и
+  откачена. Осталось общее решение: `measureTextInkExtentsEm` в `inline-text-utils.ts` измеряет
+  фактические чернила текста строки через canvas `measureText().actualBoundingBoxAscent/Descent`
+  (фолбэк 0,95/0,25 em без DOM); `cssFontFamilyFor` вынесен в `inline-text-utils.ts` и общий для
+  `StudioPageEditor.tsx` и `TextTool.ts`. `TextTool.ts` строит плашку по измеренным extents строки.
+- Тесты: `inline-text-utils.test.ts` (+2: measured extents для плотного leading, fallback без DOM).
+- Проверено в Chromium на стр. 11: клик по первой строке заголовка больше не обрезает вторую
+  (скриншоты `/tmp/title2-click-0.png`), клик по второй не задевает первую.
+- Отдельное ограничение этого файла (не баг плашки): шрифт Type3 без встраиваемого файла, поэтому
+  превью рисует извлечённый текст (смешанный регистр) Helvetica, хотя на листе он прописной;
+  сохранить его WYSIWYG-шрифтом нельзя без данных шрифта. Текст лежит в Form XObject (см. п. 16
+  Future candidates по Whiteout).
+
+Гейты: `tsc` 0; `npm test` 654/654; `npm run build` exit 0; `audit:workerization:strict` 0;
+eslint изменённых файлов 0 ошибок; e2e `studio-edit-text-save` + `studio-inline-edit` 6 passed.
+Локально, не закоммичено и не запушено (нужен OK владельца).
+
+## Сессия 2026-12-17 (48) — Перелистывание страниц внутри Edit-воркспейса
+
+Владелец: «многостраничный документ, при использовании инструмента, нужно сохранять изменения,
+затем возвращаться в студио. можем реализовать перелистывание страниц прямо в инструменте?» —
+подтвердил делать (черновики + сохранение всех страниц).
+
+- `use-studio-edit-controller.ts`: черновики по страницам в `draftsRef` (elements + history), при
+  уходе со страницы текущее состояние сохраняется в черновик, при возврате восстанавливается;
+  `goToPage(delta)` меняет `editSession` через `syncEditSessionTarget` и синхронизирует выбор
+  страницы в Studio; смена страницы не сбрасывает undo/redo-историю сохранений; `hasDirtyChanges`
+  учитывает черновики других страниц; `applyChanges` собирает все черновики (включая текущую
+  страницу), сохраняет каждую изменённую страницу одним заходом, обновляет `fileId`/превью,
+  кладёт один командно-сохраняемый checkpoint (Undo Save откатывает все страницы), при частичной
+  ошибке оставляет черновики только неудавшихся страниц. При загрузке страницы очищаются
+  выделение, текстовый редактор, text-layer и режим добавления текста.
+- `StudioEditWorkspace.tsx`: в шапке кнопки Prev/Next + «Page X / Y» (`data-testid`
+  `studio-edit-page-nav`, `studio-edit-page-indicator`, `studio-edit-prev-page`,
+  `studio-edit-next-page`), PageUp/PageDown (кроме фокуса в input/textarea), перед сменой страницы
+  фиксируются незавершённые штрихи подписи/пера. Кнопки скрыты для Protect и одностраничных
+  документов.
+- `studio-edit-i18n.ts`: `previousPage` / `nextPage`; `styles.css`: `.studio-edit-page-nav*`;
+  `package.json`: новый спек в `test:e2e:studio-edit`.
+- e2e `e2e/studio-edit-page-nav.spec.ts`: 2-страничный PDF, Whiteout на стр. 1 → Next → Whiteout
+  на стр. 2 → Prev (черновик стр. 1 на месте) → Save: оба `fileId` обновлены, Save снова disabled.
+
+Проверено: `tsc` 0; `npm test` 652/652; `npm run build` exit 0; `npm run build:web` 91 страница;
+`audit:workerization:strict` 0; eslint изменённых файлов 0 ошибок; e2e новый спек 1 passed,
+регрессия `studio-inline-edit` + `studio-edit-text-save` + `studio-edit` +
+`studio-edit-overlay-background` + `studio-edit-save-undo-redo` — 9 passed. В живом Chromium на
+`ma2092_iphone-14-pro-info.pdf`: индикатор «Page 1 / 8» → после Next «Page 2 / 8», text-layer
+обновился, 0 pageerror. Локально, не закоммичено и не запушено (нужен OK владельца).
+
+## Сессия 2026-12-17 (47) — Auto-TOC находит заголовки в кириллице и других нелатинских документах
+
+Владелец: «почему TOC не определяет страницы?» на файле `Новогодние_рецепты_Бонус.pdf`
+(30 страниц, 788 текстовых спанов, 67 заголовков по размеру: 29,3 pt при основном тексте 17,1 pt).
+
+- Причина: `src/plugins/auto-toc/logic/index.ts` — `isLikelyHeading` принимал только латинскую
+  заглавную букву (`^[A-Z\u00C0-\u024F]`), а `isAllCaps` считал буквами только латиницу. Все
+  русские заголовки отбрасывались → `0 found`, страниц в списке нет.
+- Исправлено: `isLikelyHeading` проверяет `^\p{Lu}` (заглавная любого алфавита); `isAllCaps`
+  работает по `\p{L}` и требует, чтобы буквы вообще имели регистр (CJK больше не принимается за
+  all-caps).
+- Тесты: `src/plugins/auto-toc/logic/index.test.ts` — юнит-тесты кириллицы/греческого/CJK и
+  интеграционные тесты «auto-toc detects Cyrillic headings and reports their pages» и
+  «auto-toc renders Cyrillic headings with stray control chars on the TOC page» (24/24 pass).
+- Вторая часть (после скриншота с ошибкой): при Apply с TOC-страницей падало
+  `WinAnsi cannot encode "П" (0x041f)`. Причина: pdf.js оставил в двух заголовках управляющие
+  символы U+0080/U+0099 (битый `/ToUnicode`), `canRender` не находил их в Roboto и `selectFont`
+  откатывался на Standard Helvetica, которая не кодирует кириллицу. Исправлено:
+  `sanitizeHeadingText` (убирает C0/C1-контролы при парсинге и перед отрисовкой),
+  `renderableText` заменяет символы, которых нет в выбранном шрифте, на `?`, откат на Roboto
+  вместо Helvetica. На файле владельца Apply с 64 включёнными заголовками и TOC-страницей
+  проходит без ошибки.
+
+Проверено на реальном файле `Новогодние_рецепты_Бонус.pdf`: было `found 0`; стало `found 67`,
+заголовки на всех 30 страницах (pageIndex 0..29). Сгенерированная TOC-страница нумерует записи
+по новой пагинации (заголовок исходной стр. 3 → «4» после вставки TOC в начало) и ставит
+кликабельные ссылки на верные страницы.
+
+Гейты: `npm test` 652/652; `npm run build` exit 0; `npm run build:web` 91 страница;
+`audit:workerization:strict` 0; eslint изменённых файлов 0 ошибок. Локально, не закоммичено и не
+запушено (нужен OK владельца); изменены `src/plugins/auto-toc/logic/index.ts`, его тесты,
+`website/src/data/changelog.ts`, `.agent/tasks.md`.
 
 ## Сессия 2026-12-15 (46) — Edit Text: WYSIWYG-превью и сохранение в исходном шрифте
 
@@ -2381,6 +2471,7 @@ lastmod в манифесте обновится на даты коммита п
 | 11 | Email capture | Low | Нурчурить free-пользователей |
 | 14 | PDF/A конвертер (Pro) | [ ] | Ghostscript → PDF/A-1b → VeraPDF, server opt-in |
 | 15b | SEO `/features/verify-pdf-redaction` | [ ] | После появления `REDACT_CERT_*` в PostHog |
+| 16 | Whiteout как настоящая редакция (Form XObjects + картинки) | Medium | Сейчас Whiteout рисует плашку: текст вырезается только из content stream страницы, поэтому в `Новогодние_рецепты_Бонус.pdf` (страница = `/X6 Do`, текст внутри Form XObject) текст после Save по-прежнему извлекается, а 30 JPEG остаются объектами в файле. Нужно: обходить вложенные Form XObjects и удалять текст/вектор под плашкой; удалять/обнулять полностью накрытые изображения; если что-то удалить нельзя — честно предупреждать в UI/экспорте. Критерий: после Save текст под плашкой не извлекается, картинки не достаются из файла. |
 
 ## Закрыто ранее (2026-06…09)
 
