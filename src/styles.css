@@ -5443,6 +5443,46 @@ textarea:focus-visible {
   font-size: 12px;
 }
 
+.studio-edit-page-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.studio-edit-page-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-1);
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.studio-edit-page-nav-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.studio-edit-page-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.studio-edit-page-nav-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  min-width: 64px;
+  text-align: center;
+}
+
 .studio-edit-canvas {
   border-radius: 0;
   border: none;

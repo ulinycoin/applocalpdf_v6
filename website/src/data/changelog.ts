@@ -14,6 +14,38 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-17',
+    title: 'Whiteout no longer touches neighbouring lines on tight headings',
+    summary:
+      'The cover behind an edited line is now sized to the actual ink of that line, so display headings with tight line spacing keep the line above and below intact.',
+    items: [
+      'Picking up a line measures the real glyph extents of the text instead of assuming a fixed 1.2em box.',
+      'Large headings whose line pitch is smaller than their font size no longer have the next line clipped by the white background.',
+    ],
+  },
+  {
+    date: '2026-12-17',
+    title: 'Edit a multi-page document without leaving the tool',
+    summary:
+      'The Edit workspace now has page controls, so you can flip through pages, make changes on several of them and save them together.',
+    items: [
+      'Previous/Next page buttons and a Page X / Y indicator in the editor header; PageUp and PageDown also flip pages.',
+      'Unsaved edits stay on their page while you move around; Save applies every changed page in one go and Undo Save reverts the whole batch.',
+      'Leaving the editor with unsaved changes on any page still asks before discarding.',
+    ],
+  },
+  {
+    date: '2026-12-17',
+    title: 'Auto-TOC finds headings in Russian and other non-Latin documents',
+    summary:
+      'The heading filter only accepted a Latin capital as the start of a heading, so documents in Russian, Greek and other non-Latin scripts came back with zero headings and no page numbers.',
+    items: [
+      'Heading detection now accepts an uppercase first letter in any script, so titles like «Приготовление» are found together with their page numbers.',
+      'All-caps detection now works for non-Latin alphabets and no longer mistakes uncased scripts such as CJK for all-caps text.',
+      'Generating the TOC page no longer fails on stray control characters from PDF text extraction, and headings in scripts the TOC font lacks fall back to placeholders instead of breaking the whole export.',
+    ],
+  },
+  {
     date: '2026-12-15',
     title: 'Edited text keeps the document font and stays on its line',
     summary:

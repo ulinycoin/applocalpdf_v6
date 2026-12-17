@@ -6,6 +6,7 @@ import {
     measurePreviewTextWidth,
     previewTextVerticalShift,
     spanInkVerticalBounds,
+    cssFontFamilyFor,
     type FontFamilyId,
 } from './inline-text-utils';
 import { getStudioEditMessages } from './studio-edit-i18n';
@@ -446,16 +447,7 @@ export const StudioPageEditor = forwardRef<StudioPageEditorHandle, StudioPageEdi
         });
     }, [textLayerSpans, isSelectMode]);
 
-    const toCssFontFamily = (fontFamily: FontFamilyId): string => {
-        if (fontFamily === 'times') return '"Times New Roman", Times, serif';
-        if (fontFamily === 'mono') return '"Courier New", Courier, monospace';
-        if (fontFamily === 'roboto') return 'Roboto, "Noto Sans", Arial, sans-serif';
-        if (fontFamily === 'noto') return '"Noto Sans", Roboto, Arial, sans-serif';
-        if (fontFamily === 'noto-arabic') return '"Noto Sans Arabic", "Noto Naskh Arabic", "Noto Sans", serif';
-        if (fontFamily === 'noto-cjk') return '"Noto Sans CJK SC", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", "Noto Sans", sans-serif';
-        if (fontFamily === 'noto-devanagari') return '"Noto Sans Devanagari", "Noto Sans", sans-serif';
-        return 'Helvetica, Arial, sans-serif';
-    };
+    const toCssFontFamily = (fontFamily: FontFamilyId): string => cssFontFamilyFor(fontFamily);
 
     return (
         <div

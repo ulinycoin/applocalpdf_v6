@@ -66,6 +66,13 @@ test('isAllCaps detects all-caps text', () => {
     assert.equal(isAllCaps('AB'), false); // too short
 });
 
+test('isAllCaps handles non-Latin scripts without treating uncased text as caps', () => {
+    assert.equal(isAllCaps('ПРИГОТОВЛЕНИЕ'), true);
+    assert.equal(isAllCaps('Приготовление'), false);
+    assert.equal(isAllCaps('ΕΙΣΑΓΩΓΗ'), true);
+    assert.equal(isAllCaps('新年快乐恭喜发财'), false);
+});
+
 // ─── isBoldFont ─────────────────────────────────────
 
 test('isBoldFont detects bold font names', () => {
@@ -97,6 +104,13 @@ test('isLikelyHeading rejects short fragments', () => {
 test('isLikelyHeading accepts capital-starting lines', () => {
     assert.equal(isLikelyHeading('Results and Discussion'), true);
     assert.equal(isLikelyHeading('hello world'), false); // no capital
+});
+
+test('isLikelyHeading accepts uppercase-starting lines in non-Latin scripts', () => {
+    assert.equal(isLikelyHeading('Приготовление'), true);
+    assert.equal(isLikelyHeading('Шампиньоны, фаршированные моцареллой'), true);
+    assert.equal(isLikelyHeading('Εισαγωγή'), true);
+    assert.equal(isLikelyHeading('приготовление'), false);
 });
 
 test('isLikelyHeading rejects pure numbers/punctuation', () => {
@@ -173,4 +187,80 @@ test('auto-toc rejects empty input', async () => {
         () => run({ inputIds: [], fs }),
         /at least one input file/,
     );
+});
+
+test('auto-toc detects Cyrillic headings and reports their pages', async () => {
+    const { PDFDocument } = await import('pdf-lib');
+    const fontkit = (await import('@pdf-lib/fontkit')).default;
+    const { readFile } = await import('node:fs/promises');
+    const { join } = await import('node:path');
+    const pdf = await PDFDocument.create();
+    pdf.registerFontkit(fontkit);
+    const fontBytes = await readFile(join(process.cwd(), 'public/fonts/Roboto-Regular.ttf'));
+    const font = await pdf.embedFont(fontBytes, { subset: true });
+    const page1 = pdf.addPage([595, 842]);
+    page1.drawText('Обычный текст рецепта '.repeat(20), { x: 50, y: 500, size: 10, font });
+    const page2 = pdf.addPage([595, 842]);
+    page2.drawText('Приготовление', { x: 50, y: 600, size: 24, font });
+    page2.drawText('Обычный текст рецепта '.repeat(20), { x: 50, y: 500, size: 10, font });
+    const bytes = await pdf.save();
+
+    const fs = new InMemoryFileSystem();
+    fs.seed('in1', new File([new Uint8Array(bytes)], 'cyrillic.pdf', { type: 'application/pdf' }));
+    const result = await run({ inputIds: ['in1'], options: { action: 'parse' }, fs } as never) as { outputIds: string[] };
+    const parsed = JSON.parse(await (await fs.read(result.outputIds[0]!)).getText()) as {
+        headers: Array<{ text: string; pageIndex: number }>;
+    };
+    assert.ok(
+        parsed.headers.some((header) => header.text.includes('Приготовление') && header.pageIndex === 1),
+        `expected the Cyrillic heading on page index 1, got ${JSON.stringify(parsed.headers)}`,
+    );
+});
+
+test('auto-toc renders Cyrillic headings with stray control chars on the TOC page', async () => {
+    const { PDFDocument } = await import('pdf-lib');
+    const { join } = await import('node:path');
+    const pdf = await PDFDocument.create();
+    pdf.addPage([595, 842]);
+    const bytes = await pdf.save();
+
+    const fs = new InMemoryFileSystem();
+    fs.seed('in1', new File([new Uint8Array(bytes)], 'toc.pdf', { type: 'application/pdf' }));
+    const headers = [
+        { id: 'h1', text: 'Приготовление', pageIndex: 0, y: 100, level: 1, enabled: true },
+        { id: 'h2', text: 'Специи:\u0099', pageIndex: 0, y: 200, level: 2, enabled: true },
+        { id: 'h3', text: '新年快乐', pageIndex: 0, y: 300, level: 1, enabled: true },
+    ];
+    const result = await run({
+        inputIds: ['in1'],
+        options: {
+            action: 'apply',
+            headers,
+            generateTocPage: true,
+            fontUrls: {
+                robotoUrl: join(process.cwd(), 'public/fonts/Roboto-Regular.ttf'),
+                robotoBoldUrl: join(process.cwd(), 'public/fonts/Roboto-Bold.ttf'),
+            },
+        },
+        fs,
+    } as never) as { outputIds: string[] };
+
+    const outEntry = await fs.read(result.outputIds[0]!);
+    const outBytes = new Uint8Array(await (await outEntry.getBlob()).arrayBuffer());
+    const outDoc = await PDFDocument.load(outBytes);
+    assert.equal(outDoc.getPageCount(), 2);
+
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const doc = await pdfjs.getDocument({ data: outBytes, disableWorker: true } as never).promise;
+    try {
+        const page = await doc.getPage(1);
+        const content = await page.getTextContent();
+        const text = content.items.map((item) => (item as { str?: string }).str ?? '').join(' ');
+        assert.match(text, /Приготовление/u);
+        assert.match(text, /Специи:/u);
+        assert.doesNotMatch(text, /[\u0080-\u009F]/u);
+        assert.match(text, /\?{4}/u, 'unsupported scripts degrade to placeholders instead of failing the export');
+    } finally {
+        await doc.destroy?.();
+    }
 });

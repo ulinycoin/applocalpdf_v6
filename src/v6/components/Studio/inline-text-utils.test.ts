@@ -7,6 +7,8 @@ import {
   findNearestTextSpan,
   fitTextToWidth,
   measureCssBaselineOffset,
+  measureTextInkExtentsEm,
+  textInkVerticalBounds,
   measurePreviewTextWidth,
   mergeTextLine,
   normalizeFontName,
@@ -309,4 +311,25 @@ test('spanInkVerticalBounds stays inside the glyph ink of a tight line pitch', (
   assert.ok(bounds.top > baseline - 0.024 * 1.0);
   assert.ok(bounds.height < 0.024 * 1.4);
   assert.ok(bounds.top + bounds.height < baseline + 0.024 * 0.5);
+});
+
+test('textInkVerticalBounds uses measured ink extents for tight display leading', () => {
+  const bounds = textInkVerticalBounds({
+    baselineRatio: 0.5,
+    fontSizeRatio: 0.035,
+    ascentEm: 0.72,
+    descentEm: 0.0,
+  });
+  assert.equal(bounds.top, 0.5 - 0.035 * 0.72);
+  assert.equal(bounds.bottom, 0.5);
+});
+
+test('measureTextInkExtentsEm falls back to em metrics without a DOM canvas', () => {
+  const extents = measureTextInkExtentsEm('Лосось слабой соли', {
+    fontFamily: 'Helvetica, Arial, sans-serif',
+    fontWeight: 'normal',
+    fontStyle: 'normal',
+  });
+  assert.equal(extents.ascentEm, 0.95);
+  assert.equal(extents.descentEm, 0.25);
 });

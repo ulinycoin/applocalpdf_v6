@@ -118,14 +118,26 @@ function isHeaderFooterElements(spansByPage: Map<number, RawSpan[]>): Set<RawSpa
 
 /** Check if text is all-caps (heading heuristic) */
 export function isAllCaps(text: string): boolean {
-    const letters = text.replace(/[^a-zA-Z\u00C0-\u024F]/g, '');
-    return letters.length > 3 && letters === letters.toUpperCase();
+    const letters = text.replace(/[^\p{L}]/gu, '');
+    // Scripts without case (CJK uppercasing is a no-op too) must not look like all-caps.
+    return letters.length > 3
+        && letters === letters.toUpperCase()
+        && letters !== letters.toLowerCase();
 }
 
 /** Map font name to see if it's a bold variant */
 export function isBoldFont(fontName: string): boolean {
     const upper = fontName.toUpperCase();
     return upper.includes('BOLD') || upper.includes('HEAVY') || upper.includes('BLACK') || upper.includes('DEMI');
+}
+
+/**
+ * PDF text extraction sometimes leaves C0/C1 control characters behind (a broken `/ToUnicode` map
+ * turns a trademark glyph into U+0099). They have no visible glyph in the TOC fonts and make the
+ * whole line unrenderable, so strip them before a heading reaches the review list or the TOC page.
+ */
+function sanitizeHeadingText(text: string): string {
+    return text.replace(/[\u0000-\u001F\u007F-\u009F]/gu, '').replace(/\s+/gu, ' ').trim();
 }
 
 /** Check if a heading candidate looks like a real heading vs noise */
@@ -145,8 +157,8 @@ export function isLikelyHeading(text: string): boolean {
     // Contains numbering pattern like "1.", "1.2", "1.2.3", "Chapter 5"
     if (/^(?:[IVXLCDM]+\.\s|[A-Z]\.\s|\d+(?:\.\d+)*[\s.)]|(?:Chapter|Section|Part)\s+\d)/i.test(t)) return true;
 
-    // Starts with capital letter and is a reasonable line
-    if (/^[A-Z\u00C0-\u024F]/.test(t)) return true;
+    // Starts with an uppercase letter (any script) and is a reasonable line
+    if (/^\p{Lu}/u.test(t)) return true;
 
     return false;
 }
@@ -530,24 +542,29 @@ async function generateTocPageInPdf(
         // Fall back to StandardFonts in environments where custom font loading fails
     }
 
-    const canRender = (f: any, text: string): boolean => {
+    const canRenderChar = (f: any, ch: string): boolean => {
+        const fkFont = f.embedder?.font;
+        if (fkFont && typeof fkFont.hasGlyphForCodePoint === 'function') {
+            const codePoint = ch.codePointAt(0);
+            if (codePoint !== undefined && !fkFont.hasGlyphForCodePoint(codePoint)) {
+                return false;
+            }
+        }
         try {
-            f.widthOfTextAtSize(text.length > 0 ? text : ' ', 12);
+            f.widthOfTextAtSize(ch, 12);
         } catch {
             return false;
         }
-
-        const fkFont = f.embedder?.font;
-        if (fkFont && typeof fkFont.hasGlyphForCodePoint === 'function') {
-            for (let i = 0; i < text.length; i++) {
-                const codePoint = text.codePointAt(i);
-                if (codePoint !== undefined && !fkFont.hasGlyphForCodePoint(codePoint)) {
-                    return false;
-                }
-            }
-        }
-
         return true;
+    };
+
+    const canRender = (f: any, text: string): boolean => {
+        const chars = Array.from(text.length > 0 ? text : ' ');
+        return chars.every((ch) => canRenderChar(f, ch));
+    };
+
+    const renderableText = (f: any, text: string): string => {
+        return Array.from(text).map((ch) => (canRenderChar(f, ch) ? ch : '?')).join('');
     };
 
     const selectFont = (text: string, isBold: boolean): any => {
@@ -559,7 +576,7 @@ async function generateTocPageInPdf(
                 return candidate;
             }
         }
-        return isBold ? boldFont : font;
+        return (isBold ? robotoBoldFont : robotoNormalFont) ?? (isBold ? boldFont : font);
     };
 
     const titleSize = 22;
@@ -594,8 +611,10 @@ async function generateTocPageInPdf(
         const textMaxWidth = contentWidth - indent - 50; // leave room for page number
 
         // Truncate text if too long
-        let displayText = h.text;
+        let displayText = sanitizeHeadingText(h.text);
+        if (!displayText) continue;
         const currentFont = selectFont(displayText, false);
+        displayText = renderableText(currentFont, displayText);
         const textWidth = currentFont.widthOfTextAtSize(displayText, headingSize);
         if (textWidth > textMaxWidth) {
             // Truncate with ellipsis
@@ -791,7 +810,9 @@ export const run: ToolLogicFunction = async ({ inputIds, options: runOptions, fs
         const merged = mergeAdjacentSpans(headingSpans, bodySize);
 
         // Apply content-level filtering
-        const filtered = merged.filter((s) => isLikelyHeading(s.text));
+        const filtered = merged
+            .map((s) => ({ ...s, text: sanitizeHeadingText(s.text) }))
+            .filter((s) => s.text.length > 0 && isLikelyHeading(s.text));
 
         emitProgress?.(70);
 

@@ -86,16 +86,71 @@ const TEXT_INK_DESCENT_EM = 0.25;
 
 const clamp01 = (value: number): number => clamp(value, 0, 1);
 
+export function cssFontFamilyFor(fontFamily: FontFamilyId): string {
+  if (fontFamily === 'times') return '"Times New Roman", Times, serif';
+  if (fontFamily === 'mono') return '"Courier New", Courier, monospace';
+  if (fontFamily === 'roboto') return 'Roboto, "Noto Sans", Arial, sans-serif';
+  if (fontFamily === 'noto') return '"Noto Sans", Roboto, Arial, sans-serif';
+  if (fontFamily === 'noto-arabic') return '"Noto Sans Arabic", "Noto Naskh Arabic", "Noto Sans", serif';
+  if (fontFamily === 'noto-cjk') return '"Noto Sans CJK SC", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", "Noto Sans", sans-serif';
+  if (fontFamily === 'noto-devanagari') return '"Noto Sans Devanagari", "Noto Sans", sans-serif';
+  return 'Helvetica, Arial, sans-serif';
+}
+
 export function getSpanBaselineRatio(span: TextLayerSpanLike): number {
   return clamp01(span.yRatio + (span.ascentRatio ?? span.heightRatio * 0.8));
 }
 
-export function textInkVerticalBounds(input: { baselineRatio: number; fontSizeRatio: number }): { top: number; bottom: number } {
+/**
+ * Actual glyph ink extent of a string in the preview font, as em fractions. Display headings often
+ * have tighter leading than one em (24 pt lines for 29.3 pt text), so a fixed 1.2em cover spills
+ * onto the neighbouring line. Canvas metrics follow the real characters; without a DOM the fixed
+ * defaults remain the fallback.
+ */
+export function measureTextInkExtentsEm(
+  text: string,
+  font: { fontFamily: string; fontWeight: 'normal' | 'bold'; fontStyle: 'normal' | 'italic' },
+): { ascentEm: number; descentEm: number } {
+  if (typeof document !== 'undefined' && text.trim()) {
+    try {
+      const ctx = document.createElement('canvas').getContext('2d');
+      if (ctx) {
+        const sampleSize = 100;
+        ctx.font = `${font.fontStyle} ${font.fontWeight} ${sampleSize}px ${font.fontFamily}`;
+        const sample = text.replace(/\s+/gu, ' ').trim();
+        const metrics = ctx.measureText(sample);
+        const ascent = metrics.actualBoundingBoxAscent;
+        const descent = metrics.actualBoundingBoxDescent;
+        if (
+          typeof ascent === 'number' && Number.isFinite(ascent) && ascent > 0
+          && typeof descent === 'number' && Number.isFinite(descent) && descent >= 0
+        ) {
+          return {
+            ascentEm: clamp(ascent / sampleSize, 0.4, 1.4),
+            descentEm: clamp(descent / sampleSize, 0, 0.8),
+          };
+        }
+      }
+    } catch {
+      // Fall back to the generic em metrics.
+    }
+  }
+  return { ascentEm: TEXT_INK_ASCENT_EM, descentEm: TEXT_INK_DESCENT_EM };
+}
+
+export function textInkVerticalBounds(input: {
+  baselineRatio: number;
+  fontSizeRatio: number;
+  ascentEm?: number;
+  descentEm?: number;
+}): { top: number; bottom: number } {
   const size = Math.max(0, input.fontSizeRatio);
   const baseline = clamp01(input.baselineRatio);
+  const ascentEm = clamp(input.ascentEm ?? TEXT_INK_ASCENT_EM, 0.1, 1.5);
+  const descentEm = clamp(input.descentEm ?? TEXT_INK_DESCENT_EM, 0, 1);
   return {
-    top: clamp01(baseline - size * TEXT_INK_ASCENT_EM),
-    bottom: clamp01(baseline + size * TEXT_INK_DESCENT_EM),
+    top: clamp01(baseline - size * ascentEm),
+    bottom: clamp01(baseline + size * descentEm),
   };
 }
 

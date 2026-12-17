@@ -43,6 +43,8 @@ export interface StudioEditMessages {
   saveSelection: string;
   back: string;
   page: string;
+  previousPage: string;
+  nextPage: string;
   selection: string;
   noTextLayer: string;
   changesApplied: string;
@@ -111,6 +113,8 @@ const EN_MESSAGES: StudioEditMessages = {
   saveSelection: 'Save all selected pages',
   back: 'Back',
   page: 'Page',
+  previousPage: 'Previous page',
+  nextPage: 'Next page',
   selection: 'Selection',
   noTextLayer: 'Inline editing is unavailable: no text layer found.',
   changesApplied: 'Changes applied to PDF page.',

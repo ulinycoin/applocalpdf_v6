@@ -2,7 +2,9 @@ import type React from 'react';
 import type { IEditorTool, ToolContext, Point } from './IEditorTool';
 import type { TextElement, RectElement, TextLayerSpan } from '../editor-types';
 import {
+  cssFontFamilyFor,
   estimateInlineFontSizePt,
+  measureTextInkExtentsEm,
   mergeTextLine,
   resolveFontFamily,
   textInkVerticalBounds,
@@ -210,7 +212,26 @@ function selectTextSpanForEditing(ctx: ToolContext, clickedSpan: TextLayerSpan) 
 
   const textId = crypto.randomUUID();
   const baselineRatio = clamp01(top + (mergedLine.ascentRatio ?? h * 0.8));
-  const ink = textInkVerticalBounds({ baselineRatio, fontSizeRatio: mergedLine.fontSizeRatio });
+  // Seed from the font the run was actually drawn with. pdf.js only knows a generic family and an
+  // internal id, so falling back to it lost the document's face and weight (bold headings became
+  // regular Helvetica). The colour is seeded the same way, and only counts as a user choice once
+  // the panel marks it.
+  const seededFamily = mergedLine.sourceFontFamily ?? resolveFontFamily(mergedLine.fontName, mergedLine.fontFamilyHint);
+  const seededStyle = mergedLine.sourceFontWeight
+    ? { fontWeight: mergedLine.sourceFontWeight, fontStyle: mergedLine.sourceFontStyle ?? 'normal' }
+    : inferSourceTextStyle(mergedLine.fontName, mergedLine.fontFamilyHint, mergedLine.transform);
+  const previewFont = {
+    fontFamily: cssFontFamilyFor(seededFamily),
+    fontWeight: seededStyle.fontWeight,
+    fontStyle: seededStyle.fontStyle,
+  };
+  const currentInk = measureTextInkExtentsEm(mergedLine.text, previewFont);
+  const ink = textInkVerticalBounds({
+    baselineRatio,
+    fontSizeRatio: mergedLine.fontSizeRatio,
+    ascentEm: currentInk.ascentEm,
+    descentEm: currentInk.descentEm,
+  });
   const inkHeight = Math.max(0.001, ink.bottom - ink.top);
   const { padX, padY } = textBackgroundPad(w, inkHeight);
   // Editing existing PDF glyphs always needs an opaque cover. Transparent is the
@@ -233,14 +254,6 @@ function selectTextSpanForEditing(ctx: ToolContext, clickedSpan: TextLayerSpan) 
     opacity: 1,
   };
 
-  // Seed from the font the run was actually drawn with. pdf.js only knows a generic family and an
-  // internal id, so falling back to it lost the document's face and weight (bold headings became
-  // regular Helvetica). The colour is seeded the same way, and only counts as a user choice once
-  // the panel marks it.
-  const seededFamily = mergedLine.sourceFontFamily ?? resolveFontFamily(mergedLine.fontName, mergedLine.fontFamilyHint);
-  const seededStyle = mergedLine.sourceFontWeight
-    ? { fontWeight: mergedLine.sourceFontWeight, fontStyle: mergedLine.sourceFontStyle ?? 'normal' }
-    : inferSourceTextStyle(mergedLine.fontName, mergedLine.fontFamilyHint, mergedLine.transform);
   const next: TextElement = {
     id: textId, type: 'text', x: left, y: top, w: w + Math.min(0.02, Math.max(0.008, w * 0.12)), h,
     text: mergedLine.text, color: mergedLine.color ?? (ctx.textStyle.color || '#000000'),

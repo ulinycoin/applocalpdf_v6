@@ -22,6 +22,7 @@ import {
     pushEditHistory,
     redoEditHistory,
     undoEditHistory,
+    type EditHistoryState,
 } from '../store/edit-history-stack';
 import { requestTextLayerSpans } from '../../../pdf/text-layer-client';
 import { registerEmbeddedPreviewFonts } from '../embedded-preview-fonts';
@@ -166,6 +167,7 @@ export function useStudioEditController(ui: any) {
     const clearEditSession = useStudioStore((s) => s.clearEditSession);
     const updateEditSessionTool = useStudioStore((s) => s.updateEditSessionTool);
     const syncEditSessionTarget = useStudioStore((s) => s.syncEditSessionTarget);
+    const setSelection = useStudioStore((s) => s.setSelection);
     const whiteoutColor = useStudioStore((s) => s.whiteoutColor);
     const setWhiteoutColor = useStudioStore((s) => s.setWhiteoutColor);
 
@@ -175,7 +177,6 @@ export function useStudioEditController(ui: any) {
     const popSaveUndo = useStudioStore((s) => s.popSaveUndo);
     const pushSaveRedo = useStudioStore((s) => s.pushSaveRedo);
     const popSaveRedo = useStudioStore((s) => s.popSaveRedo);
-    const clearSaveStacks = useStudioStore((s) => s.clearSaveStacks);
 
     const commandUndoStack = useStudioStore((s) => s.commandUndoStack);
     const commandRedoStack = useStudioStore((s) => s.commandRedoStack);
@@ -194,10 +195,25 @@ export function useStudioEditController(ui: any) {
     // Entries and cursor live in one state object: two separate useState values drifted apart when
     // a commit and a tool action pushed in the same tick (the second slice dropped the first entry
     // while the cursor advanced twice), which made the committed text unreachable by undo.
-    const [historyState, setHistoryState] = useState(() => createEditHistory<EditElement[]>([]));
+    const [historyState, setHistoryState] = useState<EditHistoryState<EditElement[]>>(() => createEditHistory<EditElement[]>([]));
     const history = historyState.entries;
     const historyIndex = historyState.index;
-    const resetHistory = useCallback(() => setHistoryState(createEditHistory<EditElement[]>([])), []);
+    const historyStateRef = useRef<EditHistoryState<EditElement[]>>(historyState);
+    const draftsRef = useRef(new Map<string, { elements: EditElement[]; historyState: EditHistoryState<EditElement[]> }>());
+    const updateHistoryState = useCallback((
+        next: EditHistoryState<EditElement[]> | ((prev: EditHistoryState<EditElement[]>) => EditHistoryState<EditElement[]>),
+    ) => {
+        setHistoryState((prev) => {
+            const resolved = typeof next === 'function' ? next(prev) : next;
+            historyStateRef.current = resolved;
+            return resolved;
+        });
+    }, []);
+    const resetHistory = useCallback(() => {
+        const empty = createEditHistory<EditElement[]>([]);
+        historyStateRef.current = empty;
+        setHistoryState(empty);
+    }, []);
     const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
     const [message, setMessage] = useState<string | null>(null);
     const [isApplying, setIsApplying] = useState(false);
@@ -299,6 +315,48 @@ export function useStudioEditController(ui: any) {
         return null;
     }, [activeDocument, documents, editSession, selectedPages]);
 
+    const editDocument = useMemo(
+        () => (preview ? documents.find((doc) => doc.id === preview.docId) ?? null : null),
+        [documents, preview],
+    );
+    const pageCountInDoc = editDocument?.pages.length ?? 0;
+    const pageIndexInDoc = preview?.indexInDoc ?? 0;
+
+    const goToPage = useCallback((delta: number) => {
+        if (!preview || !editDocument) return;
+        const currentIndex = editDocument.pages.findIndex((page) => page.id === preview.page.id);
+        if (currentIndex < 0) return;
+        const nextIndex = Math.max(0, Math.min(editDocument.pages.length - 1, currentIndex + delta));
+        if (nextIndex === currentIndex) return;
+        const nextPage = editDocument.pages[nextIndex];
+        if (!nextPage) return;
+
+        let hist = historyStateRef.current;
+        if (textEditor && textEditor.value !== textEditor.initialValue) {
+            hist = pushEditHistory(hist, elementsRef.current);
+        }
+        if (elementsRef.current.length > 0 || hist.index > 0) {
+            draftsRef.current.set(preview.page.id, { elements: elementsRef.current, historyState: hist });
+        } else {
+            draftsRef.current.delete(preview.page.id);
+        }
+        const emptyHistory = createEditHistory<EditElement[]>([]);
+        elementsRef.current = [];
+        setElements([]);
+        historyStateRef.current = emptyHistory;
+        setHistoryState(emptyHistory);
+        setSelectedElementId(null);
+        setTextEditor(null);
+        setInlineUiState('idle');
+        syncEditSessionTarget({
+            docId: editDocument.id,
+            pageId: nextPage.id,
+            pageIndex: nextPage.pageIndex,
+            workingFileId: nextPage.fileId,
+        });
+        setSelection([{ docId: editDocument.id, pageId: nextPage.id }]);
+    }, [editDocument, preview, setSelection, syncEditSessionTarget, textEditor]);
+
     useEffect(() => {
         if (!editSession?.activeTool) return;
         if (editSession.activeTool === 'shapes') {
@@ -331,7 +389,8 @@ export function useStudioEditController(ui: any) {
         runtime.telemetry.track({ type: 'STUDIO_EDIT_TOOL_SELECTED', runId: sessionRunId, toolId: 'studio.edit', tool: resolvedTool, method });
     }, [updateEditSessionTool, runtime, sessionRunId]);
 
-    const hasDirtyChanges = elements.length > 0 || historyIndex > 0 || Boolean(textEditor && textEditor.value !== textEditor.initialValue);
+    const currentPageDirty = elements.length > 0 || historyIndex > 0 || Boolean(textEditor && textEditor.value !== textEditor.initialValue);
+    const hasDirtyChanges = currentPageDirty || draftsRef.current.size > 0;
 
     const setElementsSafe = useCallback((next: EditElement[] | ((prev: EditElement[]) => EditElement[])) => {
         setElements((prev) => {
@@ -355,14 +414,25 @@ export function useStudioEditController(ui: any) {
         return () => window.removeEventListener('beforeunload', onBeforeUnload);
     }, [hasDirtyChanges]);
 
+    const loadedPageIdRef = useRef<string | null>(null);
     useEffect(() => {
-        setElementsSafe([]);
-        resetHistory();
+        const pageId = preview?.page.id;
+        if (!pageId || loadedPageIdRef.current === pageId) return;
+        loadedPageIdRef.current = pageId;
+        const draft = draftsRef.current.get(pageId);
+        draftsRef.current.delete(pageId);
+        const nextElements = draft?.elements ?? [];
+        elementsRef.current = nextElements;
+        setElementsSafe(nextElements);
+        const nextHistory = draft?.historyState ?? createEditHistory<EditElement[]>([]);
+        historyStateRef.current = nextHistory;
+        setHistoryState(nextHistory);
         setSelectedElementId(null);
         setTextEditor(null);
         setInlineUiState('idle');
-        clearSaveStacks();
-    }, [preview?.page.id, preview?.page.pageIndex, clearSaveStacks, resetHistory, setElementsSafe]);
+        setTextAddMode(false);
+        setTextLayerSpans([]);
+    }, [preview?.page.id, setElementsSafe]);
 
     useEffect(() => {
         if (!preview) return;
@@ -388,7 +458,7 @@ export function useStudioEditController(ui: any) {
 
     const pushHistory = useCallback((next: EditElement[]) => {
         // Atomic on purpose: see edit-history-stack for the double-push regression it prevents.
-        setHistoryState((prev) => pushEditHistory(prev, next));
+        updateHistoryState((prev) => pushEditHistory(prev, next));
     }, []);
 
     const addElement = useCallback((element: EditElement) => {
@@ -467,7 +537,7 @@ export function useStudioEditController(ui: any) {
         const next = undoEditHistory(historyState);
         if (next === historyState) return;
         setElementsSafe(currentEditHistoryEntry(next) ?? []);
-        setHistoryState(next);
+        updateHistoryState(next);
         setSelectedElementId(null);
         setTextEditor(null);
     }, [historyState, setElementsSafe]);
@@ -476,7 +546,7 @@ export function useStudioEditController(ui: any) {
         const next = redoEditHistory(historyState);
         if (next === historyState) return;
         setElementsSafe(currentEditHistoryEntry(next) ?? []);
-        setHistoryState(next);
+        updateHistoryState(next);
         setSelectedElementId(null);
         setTextEditor(null);
     }, [historyState, setElementsSafe]);
@@ -640,8 +710,39 @@ export function useStudioEditController(ui: any) {
 
     const applyChanges = async () => {
         if (!preview) return;
-        const elementsToApply = elementsRef.current;
-        const targets = [preview];
+        const currentPage = preview.page;
+        const currentDirty = elementsRef.current.length > 0
+            || historyStateRef.current.index > 0
+            || Boolean(textEditor && textEditor.value !== textEditor.initialValue);
+        if (currentDirty) {
+            let hist = historyStateRef.current;
+            if (textEditor && textEditor.value !== textEditor.initialValue) {
+                hist = pushEditHistory(hist, elementsRef.current);
+            }
+            draftsRef.current.set(currentPage.id, { elements: elementsRef.current, historyState: hist });
+        } else {
+            draftsRef.current.delete(currentPage.id);
+        }
+        const targets: Array<{ docId: string; page: PageItem; elements: EditElement[] }> = [];
+        for (const [pageId, draft] of draftsRef.current) {
+            let owner: StudioDocument | undefined;
+            let page: PageItem | undefined;
+            for (const doc of documents) {
+                const candidate = doc.pages.find((item) => item.id === pageId);
+                if (candidate) {
+                    owner = doc;
+                    page = candidate;
+                    break;
+                }
+            }
+            if (owner && page) {
+                targets.push({ docId: owner.id, page, elements: draft.elements });
+            } else {
+                draftsRef.current.delete(pageId);
+            }
+        }
+        targets.sort((a, b) => a.page.pageIndex - b.page.pageIndex || a.docId.localeCompare(b.docId));
+        if (targets.length === 0) return;
         let overflowCount = 0;
         let failureCount = 0;
         setIsApplying(true);
@@ -652,6 +753,8 @@ export function useStudioEditController(ui: any) {
             const failureDetails: string[] = [];
             const checkpointEntries: SaveCheckpointEntry[] = [];
             const redactByDoc = new Map<string, StudioRedactVerifyState | null>();
+            const savedPageIds = new Set<string>();
+            let currentFailed = false;
 
             for (const target of targets) {
                 try {
@@ -662,7 +765,7 @@ export function useStudioEditController(ui: any) {
                         type: 'COMMAND',
                         payload: {
                             type: 'APPLY_STUDIO_TEXT_EDITS',
-                            payload: { fileId: target.page.fileId, pageIndex: target.page.pageIndex, elements: elementsToApply as WorkerStudioEditElement[] },
+                            payload: { fileId: target.page.fileId, pageIndex: target.page.pageIndex, elements: target.elements as WorkerStudioEditElement[] },
                         },
                     };
                     const finalEvent = await runtime.workerOrchestrator.dispatch(command);
@@ -709,8 +812,10 @@ export function useStudioEditController(ui: any) {
                     const nextThumbnailUrl = previewData?.thumbnailUrl ?? target.page.thumbnailUrl;
                     updatePage(target.docId, target.page.id, { fileId: finalEvent.payload.payload.outputId, pageIndex: target.page.pageIndex, thumbnailUrl: nextThumbnailUrl });
                     checkpointEntries.push({ docId: target.docId, pageId: target.page.id, pageIndex: target.page.pageIndex, prevFileId, prevThumbnailUrl, nextFileId: finalEvent.payload.payload.outputId, nextThumbnailUrl });
+                    savedPageIds.add(target.page.id);
                 } catch (targetError) {
                     failureCount += 1;
+                    if (target.page.id === currentPage.id) currentFailed = true;
                     const details = targetError instanceof Error ? targetError.message : ui.saveFailed;
                     const typed = targetError as { code?: unknown; message?: unknown };
                     const code = typeof typed.code === 'string' ? typed.code : undefined;
@@ -726,11 +831,17 @@ export function useStudioEditController(ui: any) {
                 updateDocument(docId, { lastRedactVerify: verifyState ?? undefined });
             }
 
+            for (const pageId of savedPageIds) draftsRef.current.delete(pageId);
+            // The current page lives in React state, not in the draft map; a failed save keeps it
+            // editable for another attempt.
+            draftsRef.current.delete(currentPage.id);
             setInlineUiState(failureCount > 0 ? 'error' : 'saved');
             setTextEditor(null);
             setSelectedElementId(null);
-            setElementsSafe([]);
-            resetHistory();
+            if (!currentFailed) {
+                setElementsSafe([]);
+                resetHistory();
+            }
             if (checkpointEntries.length > 0) {
                 if (USE_COMMAND_PATTERN_FOR_SAVES) {
                     pushCommandUndo({
@@ -997,6 +1108,9 @@ export function useStudioEditController(ui: any) {
         shapeStrokeWidth, setShapeStrokeWidth,
         watermarkOptions, setWatermarkOptions,
         hasDirtyChanges,
+        pageCount: pageCountInDoc,
+        pageIndex: pageIndexInDoc,
+        goToPage,
         applyChanges, undoLastSave, redoLastSave,
         isFormsComposerOpen,
         setFormsComposerOpen,

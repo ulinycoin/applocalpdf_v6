@@ -314,6 +314,16 @@ export function StudioEditWorkspace({ onClose }: StudioEditWorkspaceProps = {}) 
         void ctrl.applyChanges();
     }, [commitPendingAnnotatePenIfNeeded, commitPendingSignIfNeeded, ctrl.applyChanges]);
 
+    const handlePageStep = useCallback((delta: number) => {
+        commitPendingSignIfNeeded();
+        commitPendingAnnotatePenIfNeeded();
+        ctrl.goToPage(delta);
+        editorRef.current?.clearPendingSignDraft();
+        editorRef.current?.clearPendingAnnotatePenDraft();
+        setHasPendingDrawnSignature(false);
+        setHasPendingAnnotatePenDraft(false);
+    }, [commitPendingAnnotatePenIfNeeded, commitPendingSignIfNeeded, ctrl.goToPage]);
+
     const handleBackToCanvas = useCallback(() => {
         if (ctrl.hasDirtyChanges) {
             setPendingDiscard(() => () => {
@@ -346,6 +356,19 @@ export function StudioEditWorkspace({ onClose }: StudioEditWorkspaceProps = {}) 
         window.addEventListener('keydown', onKeyDown, true);
         return () => window.removeEventListener('keydown', onKeyDown, true);
     }, [ctrl.isApplying, ctrl.tool, handleSave, hasPendingChanges]);
+
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'PageUp' && event.key !== 'PageDown') return;
+            const target = event.target as HTMLElement | null;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+            if (ctrl.pageCount <= 1 || ctrl.tool === 'protect' || ctrl.isApplying || ctrl.textEditor) return;
+            event.preventDefault();
+            handlePageStep(event.key === 'PageDown' ? 1 : -1);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [ctrl.pageCount, ctrl.tool, ctrl.isApplying, ctrl.textEditor, handlePageStep]);
 
     useEffect(() => {
         if (ctrl.tool !== 'sign' || ctrl.signMode !== 'type' || !selectedTypedSignature?.typedSignatureMeta) {
@@ -680,6 +703,36 @@ export function StudioEditWorkspace({ onClose }: StudioEditWorkspaceProps = {}) 
 
                 <span className="studio-viewport-bar-divider" />
                 <span className="studio-edit-page-badge">{ctrl.preview.docName}</span>
+
+                {ctrl.pageCount > 1 && ctrl.tool !== 'protect' && (
+                    <div className="studio-edit-page-nav" data-testid="studio-edit-page-nav">
+                        <button
+                            type="button"
+                            data-testid="studio-edit-prev-page"
+                            className="studio-edit-page-nav-btn"
+                            onClick={() => handlePageStep(-1)}
+                            disabled={ctrl.pageIndex <= 0 || ctrl.isApplying}
+                            aria-label={ui.previousPage}
+                            title={ui.previousPage}
+                        >
+                            <LinearIcon name="chevron-left" size={14} />
+                        </button>
+                        <span className="studio-edit-page-nav-label" data-testid="studio-edit-page-indicator">
+                            {ui.page} {ctrl.pageIndex + 1} / {ctrl.pageCount}
+                        </span>
+                        <button
+                            type="button"
+                            data-testid="studio-edit-next-page"
+                            className="studio-edit-page-nav-btn"
+                            onClick={() => handlePageStep(1)}
+                            disabled={ctrl.pageIndex >= ctrl.pageCount - 1 || ctrl.isApplying}
+                            aria-label={ui.nextPage}
+                            title={ui.nextPage}
+                        >
+                            <LinearIcon name="chevron-right" size={14} />
+                        </button>
+                    </div>
+                )}
 
                 <div className="studio-edit-meta-spacer" style={{ flex: 1 }} />
 
