@@ -2,13 +2,14 @@
 import MarketingLayout from '../layouts/MarketingLayout.astro';
 import { getAppUrl } from '../utils/app-url';
 
-const title = 'LocalPDF (localpdf.online) | Official PDF workspace';
-const description = 'LocalPDF is localpdf.online — a privacy-first PDF workspace with OCR, merge, split, compress, and sign. Not affiliated with other localpdf.* sites.';
+const title = 'LocalPDF.online — Official Local PDF Editor';
+const description = 'LocalPDF.online is the official local-first PDF workspace. Browser extensions named “LocalPDF Studio” are third-party products, not affiliated with localpdf.online.';
 const canonical = 'https://localpdf.online/localpdf';
 const image = 'https://localpdf.online/logos/localpdf-social-1200x630.png';
 const appUrl = getAppUrl();
 
 const scanDate = '2026-08-01';
+const extensionCheckDate = '2026-12-18';
 
 const domainFacts = [
   {
@@ -56,13 +57,35 @@ const domainFacts = [
 const schema = [
   {
     '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': 'https://localpdf.online/#organization',
+    name: 'LocalPDF.online',
+    alternateName: ['LocalPDF', 'Local PDF'],
+    url: 'https://localpdf.online/',
+    logo: 'https://localpdf.online/logos/localpdf-header-96x96.png',
+    description: 'LocalPDF.online is the official local-first PDF workspace. Browser extensions named LocalPDF Studio or Local PDF Studio are third-party products and are not affiliated with LocalPDF.online.',
+    disambiguatingDescription: 'LocalPDF.online is the official website. LocalPDF Studio browser extensions are third-party products and are not published or operated by LocalPDF.online.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': 'https://localpdf.online/#website',
+    name: 'LocalPDF.online',
+    alternateName: ['LocalPDF', 'Local PDF'],
+    url: 'https://localpdf.online/',
+    description,
+    publisher: { '@id': 'https://localpdf.online/#organization' },
+  },
+  {
+    '@context': 'https://schema.org',
     '@type': 'AboutPage',
     name: title,
     description,
     url: canonical,
     mainEntity: {
       '@type': 'SoftwareApplication',
-      name: 'LocalPDF',
+      name: 'LocalPDF.online',
+      alternateName: ['LocalPDF', 'Local PDF'],
       url: 'https://localpdf.online/',
       operatingSystem: 'Browser (WebAssembly)',
       applicationCategory: 'UtilitiesApplication',
@@ -88,7 +111,7 @@ const schema = [
   <div class="page-shell hero-shell">
     <section class="section hero">
       <span class="eyebrow">Official product</span>
-      <h1>LocalPDF (localpdf.online)</h1>
+      <h1>LocalPDF.online — the official site</h1>
       <p class="section-intro">
         LocalPDF is the privacy-first PDF workspace at <strong>localpdf.online</strong>.
         It runs in the browser with local processing: canvas-based PDF editing, OCR, merge, split,
@@ -99,6 +122,15 @@ const schema = [
         <a class="btn-secondary" href="/pricing">See pricing</a>
         <a class="btn-secondary" href="/how-local-pdf-processing-works">How it works</a>
       </div>
+    </section>
+
+    <section class="section disclaimer" id="localpdf-studio-extensions">
+      <p>
+        <strong>LocalPDF.online is the website. “LocalPDF Studio” browser extensions are third-party products.</strong>
+        We do not publish or operate a browser extension under the LocalPDF or LocalPDF Studio name. If you use
+        an extension with a similar name, check its developer and listing — it is not localpdf.online.
+        <em>Extension check: {extensionCheckDate}.</em>
+      </p>
     </section>
 
     <section class="section disclaimer">
@@ -154,6 +186,7 @@ const schema = [
         <ul class="bullet-list">
           <li>Not affiliated with localpdf.net, localpdf.org, localpdf.dev, localpdf.co, or localpdf.io.</li>
           <li>Not affiliated with the macOS chat app at localpdf.io.</li>
+          <li>Not affiliated with browser extensions named “LocalPDF Studio” or “Local PDF Studio”.</li>
           <li>Not associated with the parked domains localpdf.tech or localpdf.com.</li>
           <li>Not an upload-first utility like Smallpdf or iLovePDF.</li>
         </ul>
@@ -174,6 +207,10 @@ const schema = [
     </section>
 
     <section class="section faq-grid">
+      <article class="card">
+        <h3>Is the LocalPDF Studio Chrome extension official?</h3>
+        <p>No. Extensions named “LocalPDF Studio” or “Local PDF Studio” are third-party products, not published or operated by localpdf.online. The official product is the browser app at localpdf.online/app.</p>
+      </article>
       <article class="card">
         <h3>Is localpdf.net the same as localpdf.online?</h3>
         <p>No. localpdf.net is a separate PDF tool website with no stated affiliation. LocalPDF is the product at localpdf.online.</p>

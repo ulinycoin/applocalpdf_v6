@@ -43,11 +43,11 @@ function getToolHref(toolId: string): string {
   return mapping[toolId] || '/';
 }
 
-const title = 'Edit PDFs Locally — Private PDF Editor | LocalPDF';
-const description = 'Edit, merge, OCR, compress, split and convert PDFs locally in your browser. Files stay on your device. Free tier, no account required.';
+const title = 'LocalPDF.online — Local PDF Editor, Private & Offline';
+const description = 'LocalPDF.online is the official local PDF editor that runs in your browser: edit, merge, OCR, compress, split and convert PDFs without uploading document contents.';
 const canonical = 'https://localpdf.online/';
 const image = 'https://localpdf.online/logos/localpdf-social-1200x630.png';
-const imageAlt = 'LocalPDF — private PDF editor, files processed in your browser';
+const imageAlt = 'LocalPDF.online — private local PDF editor, files processed in your browser';
 const appUrl = getAppUrl(undefined, { upload: '1' });
 
 /** The canvas drag demo: one source for the <video> element, its aria-label and the VideoObject. */
@@ -57,6 +57,10 @@ const homepageFaqs = [
   {
     question: 'Do I need to upload my PDF to use LocalPDF?',
     answer: 'Core PDF processing runs in your browser. Your PDF contents are not uploaded for the processing workflow, while the broader site may still use normal hosting, analytics, billing, and license-validation services.',
+  },
+  {
+    question: 'Is the LocalPDF Studio browser extension official?',
+    answer: 'No. Browser extensions named "LocalPDF Studio" or "Local PDF Studio" are third-party products and are not published, operated, or endorsed by LocalPDF.online. The official product is the web app at localpdf.online/app; there is no official LocalPDF.online browser extension.',
   },
   {
     question: 'Can I really drag pages between different PDFs?',
@@ -88,27 +92,37 @@ const websiteSchema = [
   {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: 'LocalPDF',
-    /* Query variants GSC actually reports for the brand: "local pdf", "pdf local", "localpdf studio". */
-    alternateName: ['Local PDF', 'LocalPDF Studio', 'localpdf.online'],
+    '@id': 'https://localpdf.online/#website',
+    name: 'LocalPDF.online',
+    /* Query variants GSC reports for the brand: "local pdf", "pdf local".
+       "LocalPDF Studio" is deliberately NOT an alternate name: extensions with that name are third-party. */
+    alternateName: ['LocalPDF', 'Local PDF'],
     url: canonical,
     description,
+    inLanguage: 'en',
+    publisher: { '@id': 'https://localpdf.online/#organization' },
   },
   {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'LocalPDF',
-    alternateName: ['Local PDF', 'LocalPDF Studio'],
+    '@id': 'https://localpdf.online/#organization',
+    name: 'LocalPDF.online',
+    alternateName: ['LocalPDF', 'Local PDF'],
     url: canonical,
     logo: 'https://localpdf.online/logos/localpdf-header-96x96.png',
+    description: 'LocalPDF.online is the official local-first PDF workspace. Browser extensions named LocalPDF Studio or Local PDF Studio are third-party products and are not affiliated with LocalPDF.online.',
+    disambiguatingDescription: 'LocalPDF.online is the official website. LocalPDF Studio browser extensions are third-party products and are not published or operated by LocalPDF.online.',
   },
   {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'LocalPDF',
+    '@id': 'https://localpdf.online/#app',
+    name: 'LocalPDF.online',
+    alternateName: ['LocalPDF', 'Local PDF'],
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
     url: canonical,
+    publisher: { '@id': 'https://localpdf.online/#organization' },
     description,
     offers: {
       '@type': 'Offer',
@@ -181,7 +195,7 @@ const hreflangs = [
     <section class="hero section">
       <div class="hero-copy">
         <span class="eyebrow">Private PDF editor — your file stays on your device</span>
-        <h1>Edit PDFs Locally — Private PDF Editor, Merger &amp; OCR in Your Browser</h1>
+        <h1>LocalPDF.online — Local PDF Editor, Merger &amp; OCR in Your Browser</h1>
         <p class="hero-text">
           A full PDF workspace that runs in your browser. Edit text, merge documents,
           run OCR on scans, compress, split, and convert — the document is never uploaded to a
@@ -705,6 +719,20 @@ const hreflangs = [
           </ul>
         </div>
       </div>
+    </section>
+
+    <!-- BRAND FACT -->
+    <section class="section brand-fact" id="official-site">
+      <span class="eyebrow">Official site</span>
+      <h2 class="section-title">Is this the official LocalPDF site?</h2>
+      <p class="section-intro">
+        LocalPDF.online is the official website and browser app. Browser extensions named
+        “LocalPDF Studio” or “Local PDF Studio” are third-party products — they are not published,
+        operated, or endorsed by LocalPDF.online.
+      </p>
+      <p class="section-intro">
+        <a href="/localpdf">See the full domain and extension disambiguation →</a>
+      </p>
     </section>
 
     <!-- FAQ -->
@@ -1492,6 +1520,18 @@ const hreflangs = [
   }
 
   .comp-cross li::before { background: #cc5555; }
+
+  /* ── Brand fact ────────────────────────────── */
+  .brand-fact {
+    border: 1px solid var(--line);
+    background: rgba(247, 244, 239, 0.7);
+    border-radius: 16px;
+    padding: 26px 28px;
+  }
+
+  .brand-fact .section-intro {
+    margin-bottom: 10px;
+  }
 
   /* ── FAQ ───────────────────────────────────── */
   .faq-grid {

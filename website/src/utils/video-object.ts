@@ -19,7 +19,9 @@ import videoManifest from '../data/video-manifest.json';
 const SITE_ORIGIN = 'https://localpdf.online';
 const PUBLISHER = {
   '@type': 'Organization',
-  name: 'LocalPDF',
+  '@id': `${SITE_ORIGIN}/#organization`,
+  name: 'LocalPDF.online',
+  alternateName: ['LocalPDF', 'Local PDF'],
   url: SITE_ORIGIN,
 };
 

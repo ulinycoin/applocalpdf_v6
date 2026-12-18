@@ -14,6 +14,27 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-18',
+    title: 'Clearer brand: LocalPDF.online is the official site',
+    summary:
+      'The homepage and official-site page now state plainly that LocalPDF.online is the site and that browser extensions named LocalPDF Studio are third-party products.',
+    items: [
+      'Homepage title, H1 and Organization/WebSite structured data now name LocalPDF.online.',
+      'A brand fact block and FAQ answer clarify that “LocalPDF Studio” browser extensions are not published or operated by LocalPDF.online.',
+      'The disambiguation page lists third-party extensions, and the AI-readable site notes carry the same fact.',
+    ],
+  },
+  {
+    date: '2026-12-18',
+    title: 'Downloading an edited multi-page PDF no longer bloats the file',
+    summary:
+      'The canvas export now copies all pages from a source document in one batch, so pictures and fonts shared by many pages are stored once instead of being cloned for every page.',
+    items: [
+      'A 71-page 20 MB collection that used shared images on most pages was coming out as a 286 MB download; after the fix it stays around 20 MB (about 24 MB with one edited page).',
+      'Page order, rotations, merging pages from different files and duplicated pages work exactly as before.',
+    ],
+  },
+  {
     date: '2026-12-17',
     title: 'Whiteout no longer touches neighbouring lines on tight headings',
     summary:
