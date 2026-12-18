@@ -1,6 +1,71 @@
 # Active Tasks
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
+
+## Сессия 2026-12-18 (51) — Закрыть бренд: LocalPDF.online vs LocalPDF Studio
+
+Задача: проверить позицию localpdf.online по «localpdf» и «local pdf editor», закрепить
+«LocalPDF.online» в title/h1, добавить Organization/WebSite разметку и факт-блок
+«LocalPDF.online — сайт, LocalPDF Studio — сторонние расширения».
+
+Проверка выдачи: по приложенной владельцем выгрузке GSC от 2026-12-18 (2026-09-17..2026-12-16):
+`localpdf` — 958 показов, 462 клика, CTR 48.2%, поз. 1.17; `local pdf editor` — 739/188, CTR 25.4%,
+поз. 1.47; `local pdf` — 570/202, CTR 35.4%, поз. 1.42. В Google бренд уже №1–2; прежняя оценка по
+внешнему поисковому API (в топе localpdf.es) как позиция Google не подтвердилась. Реальная зона
+путаницы — запросы про расширение: `localpdf studio` 247 показов/13 кликов/поз. 3.44,
+`local pdf studio` 188/7/5.41, `local-pdf-studio` 7/0/7.86 (итого 442 показа, 20 кликов).
+Страница `/localpdf` в GSC показов не имеет (в списке страниц её нет) — нужна индексация и
+внутренние ссылки; ссылка с главной уже добавлена в факт-блок.
+
+Изменено:
+- `website/src/pages/index.astro`: title `LocalPDF.online — Local PDF Editor, Private & Offline`;
+  h1 `LocalPDF.online — Local PDF Editor, Merger & OCR in Your Browser`; description/og обновлены;
+  WebSite/Organization/SoftwareApplication переведены на `LocalPDF.online` с `@id` и связкой
+  `publisher`; из alternateName убран `LocalPDF Studio` (это сторонние расширения); FAQ-вопрос
+  про официальность LocalPDF Studio; видимый факт-блок `#official-site`.
+- `website/src/utils/video-object.ts`: publisher Organization → LocalPDF.online с тем же `@id`.
+- `website/src/pages/localpdf.astro`: title/h1 про LocalPDF.online; добавлены Organization/WebSite
+  в schema; блок и FAQ про сторонние расширения LocalPDF Studio; строка в «What it is not»;
+  extensionCheckDate 2026-12-18.
+- `website/public/llms.txt`, `website/public/llm.txt`: дисклеймер про сторонние расширения
+  LocalPDF Studio; описание страницы /localpdf в llms.txt.
+- `website/src/data/changelog.ts`: запись от 2026-12-18.
+
+Проверено: `npm run build:web` — 91 страница; в собранном `index.html` title/h1 содержат
+`LocalPDF.online`, WebSite/Organization — `LocalPDF.online` + alternateName `LocalPDF`, `Local PDF`,
+факт-блок на месте; `/localpdf` собран с title/h1 про official site и факт-блоком; sitemap содержит
+`/localpdf`; `npm run audit:seo` — passed (0 warnings). В `website/src/data/lastmod.json` вручную
+проставлен 2026-12-18 для `/`, `/localpdf`, `/changelog`, иначе audit видел stale lastmod до коммита.
+Точную позицию в Google подтвердить нечем — см. выше.
+
+После ревью владельца убрал имя стороннего расширения из title `/localpdf` (теперь `LocalPDF.online —
+Official Local PDF Editor`) и из H2 факт-блока на главной (`Is this the official LocalPDF site?`);
+точная формулировка «LocalPDF.online — сайт, LocalPDF Studio — сторонние расширения» осталась в тексте.
+
+Локально, не закоммичено и не запушено (нужен OK владельца; в дереве также незакоммиченный фикс
+экспорта из сессии 50).
+
+## Сессия 2026-12-18 (50) — Экспорт не раздувает PDF со shared-ресурсами
+
+Владелец: `PDF_Reader_Новогоднее меню Сборник.pdf` (71 стр., 19.7 МБ) после редактирования и
+скачивания вырастает до 285.8 МБ (`~/Downloads/PDF_Reader_Новогоднее меню Сборник.pdf.pdf`).
+
+- Причина: `src/v6/studio/pipeline/pipeline.worker.ts` копировал каждую страницу отдельным
+  `outputDoc.copyPages(srcDoc, [pageIndex])`. Каждый вызов создаёт новый `PDFObjectCopier`, поэтому
+  общие объекты (одна картинка на 69 страницах, шрифты) клонируются заново на каждую страницу:
+  исходник 203 image-объекта (8.5 МБ) → в скачанном 1080 объектов (261.5 МБ), 879 дублей.
+- Исправлено: вынес `buildReorderedPdfBytes` в `src/v6/studio/pipeline/reorder-pdf.ts`;
+  страницы одного `sourceFileId` копируются одним пакетным вызовом `copyPages`, затем
+  собираются в исходном порядке последовательности с поворотами; дубли страниц и несколько
+  источников поддержаны. `pipeline.worker.ts` теперь только вызывает сборщик.
+- Тест: `reorder-pdf.test.ts` — shared image на 3 страницах остаётся одним image-потоком; порядок,
+  повороты, несколько источников и дубли страниц.
+
+Проверено на реальном файле: per-page copy (старое поведение) — 285.8 МБ; пакетное копирование
+71 страницы — 19.8 МБ; один отредактированный лист (`applyStudioTextEditsToPdfBytes` 19.8 МБ)
++ 70 страниц исходника — 24.2 МБ. `npm test` 656/656; `npm run build` exit 0;
+`npm run build:web` 91 страница; `audit:workerization:strict` 0; eslint — 0 ошибок.
+Локально, не закоммичено и не запушено (нужен OK владельца).
 
 ## Сессия 2026-12-17 (49) — Edit Text: плашка не накрывает соседние строки при плотном интерлиньяже
 
