@@ -36,14 +36,16 @@ Last updated: 2026-12-18
 факт-блок на месте; `/localpdf` собран с title/h1 про official site и факт-блоком; sitemap содержит
 `/localpdf`; `npm run audit:seo` — passed (0 warnings). В `website/src/data/lastmod.json` вручную
 проставлен 2026-12-18 для `/`, `/localpdf`, `/changelog`, иначе audit видел stale lastmod до коммита.
-Точную позицию в Google подтвердить нечем — см. выше.
+Позиции по `localpdf` / `local pdf editor` подтверждены выгрузкой GSC (см. выше).
 
 После ревью владельца убрал имя стороннего расширения из title `/localpdf` (теперь `LocalPDF.online —
 Official Local PDF Editor`) и из H2 факт-блока на главной (`Is this the official LocalPDF site?`);
 точная формулировка «LocalPDF.online — сайт, LocalPDF Studio — сторонние расширения» осталась в тексте.
 
-Локально, не закоммичено и не запушено (нужен OK владельца; в дереве также незакоммиченный фикс
-экспорта из сессии 50).
+Коммит `2a91848` (сайт) + `cad0a4d` (журнал), запушено `2192ea5..cad0a4d` в `origin/main`.
+Прод проверен: `/app/studio` отдаёт новый бандл `assets/index-Dn8-Us50.js`; `/` и `/localpdf` — новые
+title/h1, Organization/WebSite = LocalPDF.online, факт-блок на месте; `/changelog` содержит бренд-запись;
+`/localpdf` есть в sitemap.
 
 ## Сессия 2026-12-18 (50) — Экспорт не раздувает PDF со shared-ресурсами
 
@@ -65,7 +67,9 @@ Official Local PDF Editor`) и из H2 факт-блока на главной (
 71 страницы — 19.8 МБ; один отредактированный лист (`applyStudioTextEditsToPdfBytes` 19.8 МБ)
 + 70 страниц исходника — 24.2 МБ. `npm test` 656/656; `npm run build` exit 0;
 `npm run build:web` 91 страница; `audit:workerization:strict` 0; eslint — 0 ошибок.
-Локально, не закоммичено и не запушено (нужен OK владельца).
+Коммит `66d2f2b` (фикс), запушено `2192ea5..cad0a4d` в `origin/main`; релизный гейт
+`npm run release:check` — exit 0 (656/656, billing:preflight passed, SEO audit passed). Запись в
+changelog и правки сайта вошли в `2a91848`; прод отдаёт `assets/index-Dn8-Us50.js`.
 
 ## Сессия 2026-12-17 (49) — Edit Text: плашка не накрывает соседние строки при плотном интерлиньяже
 
