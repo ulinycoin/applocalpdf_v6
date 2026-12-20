@@ -11,6 +11,19 @@ export const compress_pdf: FeaturePageData = {
     metaTitle: 'Compress PDF Locally — Reduce Size, No Upload | LocalPDF',
     metaDescription: 'Compress PDF locally — reduce file size by up to 75% without uploading. No server, works offline. Ideal for email and sensitive docs.',
     intro: 'Compression is a practical workflow. It should be fast, predictable, and not require an upload loop before you can send a file.',
+    demoVideos: [
+      {
+        src: '/demo/localpdf-compress-pdf.mp4',
+        poster: '/demo/localpdf-compress-pdf-poster.webp',
+        alt: 'Selecting Strong on the Compress PDF screen for a 6-page, 5.0 MB scanned invoice and downloading the 688.8 KB result in the LocalPDF canvas',
+        caption: 'Pick Strong, press Compress, download the smaller copy. Recorded from the running app.',
+        title: 'Compress a 5 MB scanned PDF to 689 KB in the browser',
+        description:
+          'A 6-page, 5.0 MB scanned invoice PDF is compressed on the LocalPDF canvas with the Strong preset. Zero bytes sent to a server; the result is a 688.8 KB copy. Recorded from the running app.',
+        transcript:
+          'An opening title reads "Compress a 5 MB PDF without uploading" and the chip "No upload — the files stay in this tab" is visible; both fade out when the Compress PDF tool opens. The canvas holds a scanned 6-page invoice file, invoices-scan-2026.pdf (6 pages · 5.0 MB). The pointer clicks Compress in the tool rail and the Compress PDF screen opens with Compression level (Light / Balanced / Strong) and Target size (200 KB / 500 KB / 1 MB). The pointer slowly selects Strong, scrolls down, and presses Compress PDF. A progress screen reads "Compressing PDF…" with "Worker executing in private sandbox · 0 bytes sent to server". The result screen shows "Done" and "Saved 4.33 MB (87%) · 5.01 MB → 688.8 KB" and lists invoices-scan-2026-compressed.pdf (688.8 KB). The pointer clicks Download; the clip then crossfades back to the canvas for the loop.',
+      },
+    ],
     canvasTool: FEATURE_PAGE_CANVAS_TOOLS['compress-pdf'],
     eyebrow: 'Compress PDF',
     capabilities: [
