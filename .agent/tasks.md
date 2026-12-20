@@ -23,7 +23,10 @@ https://www.youtube.com/@Localpdf_v6 (без UTM, не трогая шапку/�
 с нужными href/target/rel и текстом. Страниц со ссылкой без видео нет (feature-страницы без
 `demoVideos` ссылку не получают).
 
-Коммит `ab3a69d` (локально, НЕ запушен и НЕ задеплоен — пуш делает фаундер).
+Коммиты `ab3a69d` (ссылки) + `0c5a880` (журнал), запушено `f418aaf..0c5a880` в `origin/main`.
+Прод проверен: на `/`, `/features/compress-pdf`, `/features/merge-pdf`, `/private-pdf-editor` —
+`<video` и ровно одна ссылка `youtube.com/@Localpdf_v6` с `target="_blank"` и
+`rel="noopener noreferrer"`; на `/features/ocr-pdf` (без демо) видео и ссылки нет.
 
 ## Сессия 2026-12-20 (53) — Демо-ролик Compress PDF на /features/compress-pdf
 
