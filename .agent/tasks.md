@@ -1,6 +1,33 @@
 # Active Tasks
 
-Last updated: 2026-12-18
+Last updated: 2026-12-20
+
+## Сессия 2026-12-20 (52) — Новый демо-ролик на главной
+
+Задача от Промо: заменить демо-ролик на главной на одобренный владельцем
+`/tmp/homedemo/home-drag-v2.mp4` (9.67 с, 1200×750, 24 fps, H.264, 165 КБ, без звука) и постер
+`home-drag-v2-poster.webp` (43 КБ).
+
+- Заменены `website/public/demo/localpdf-drag-pages-between-documents.mp4` (sha256
+  `2e0811855d610a52360801f64392d679c4f9af268bd8cdb481cd89749e036866`) и
+  `...-poster.webp` (`b9b244e3938a42358ce84c8ec2871335af07be5626012586a1623e5891732d93`).
+- `website/src/data/page-demo-videos.ts` для `/`: alt, description, transcript переписаны на
+  contract.pdf (3 стр.) / invoice.pdf (2 стр.); 3-я страница SCHEDULE A — DELIVERABLES
+  перетаскивается в invoice.pdf (2/3), затем возвращается обратно (3/2) — состояние для лупа.
+  Упомянут постоянный чип «No upload — the files stay in this tab». title не менялся,
+  figcaption в index.astro не менялся.
+- `website/src/data/video-manifest.json`: duration `PT10S`, uploadDate
+  `2026-12-20T09:06:00+02:00` (пересобрано `npm run seo:lastmod` после коммита).
+- Расхождение: в самом mp4 плашки «Drag a page from one PDF into another» нет (она есть только
+  на постере); чип в видео есть. Транскрипт описывает фактическое видео без плашки; если плашка
+  обязательна в ролике — нужен перерендер (старый `scripts/record-studio-demos.mjs` не запускался).
+
+Проверено: `npm run build:web` — 91 страница; `npm run audit:seo` — passed; VideoObject на главной
+получил новый description/transcript/duration; в `website/dist/index.html` остался только новый
+src, старых `workspace-a`/`workspace-b` нет; sha256 видео и постера в `website/dist/demo/` совпадают
+с новыми исходниками.
+
+Коммит `aa016e4` (локально, НЕ запушен и НЕ задеплоен — пуш делает фаундер).
 
 ## Сессия 2026-12-18 (51) — Закрыть бренд: LocalPDF.online vs LocalPDF Studio
 
