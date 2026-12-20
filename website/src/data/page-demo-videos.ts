@@ -33,9 +33,9 @@ export const PAGE_DEMO_VIDEOS: Record<string, DemoVideoCopy[]> = {
       caption: 'A page dragged from one workspace into another. Recorded from the running app.',
       title: 'Drag a page from one PDF into another on the same canvas',
       description:
-        'The third page of contract.pdf, titled SCHEDULE A — DELIVERABLES, is dragged into invoice.pdf and then dragged back, so both documents return to their starting page counts. Recorded from the running app.',
+        'An opening title reads "Drag a page from one PDF into another" and fades out. The third page of contract.pdf, titled SCHEDULE A — DELIVERABLES, is dragged into invoice.pdf and then dragged back, so both documents return to their starting page counts. Recorded from the running app.',
       transcript:
-        'Two PDF files are open on the LocalPDF canvas: contract.pdf with three pages and invoice.pdf with two. A chip at the top reads "No upload — the files stay in this tab". The pointer picks up the third page of contract.pdf — the SCHEDULE A — DELIVERABLES sheet — drags it across the canvas and drops it onto invoice.pdf. contract.pdf now has two pages and invoice.pdf has three. The same page is then dragged back into contract.pdf, restoring both documents to three pages and two pages. The whole exchange happens on files already open in the browser; nothing is uploaded.',
+        'An opening title reads "Drag a page from one PDF into another" and fades out. Two PDF files are open on the LocalPDF canvas: contract.pdf with three pages and invoice.pdf with two. A chip at the top reads "No upload — the files stay in this tab". The pointer picks up the third page of contract.pdf — the SCHEDULE A — DELIVERABLES sheet — drags it across the canvas and drops it onto invoice.pdf. contract.pdf now has two pages and invoice.pdf has three. The same page is then dragged back into contract.pdf, restoring both documents to three pages and two pages. The whole exchange happens on files already open in the browser; nothing is uploaded.',
     },
   ],
   '/private-pdf-editor': [
