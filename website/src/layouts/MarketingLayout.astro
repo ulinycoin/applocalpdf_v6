@@ -213,6 +213,23 @@ const { title, description, canonical, image, imageAlt, schema, noindex = false,
         font-weight: 700;
       }
 
+      .demo-more {
+        margin: 14px 0 0;
+        font-size: 0.88rem;
+        line-height: 1.5;
+        color: var(--text-soft);
+      }
+
+      .demo-more a {
+        color: var(--text-soft);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .demo-more a:hover {
+        color: var(--accent);
+      }
+
       @media (max-width: 900px) {
         .demo-grid--pair {
           grid-template-columns: 1fr;
