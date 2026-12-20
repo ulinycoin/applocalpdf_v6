@@ -2,6 +2,29 @@
 
 Last updated: 2026-12-20
 
+## Сессия 2026-12-20 (54) — Ссылка на YouTube под демо-роликами
+
+Задача от Промо: добавить под демо-роликами спокойную вторичную ссылку на канал
+https://www.youtube.com/@Localpdf_v6 (без UTM, не трогая шапку/футер и основные CTA).
+
+- Найдены все места с `<video>`: `website/src/pages/index.astro` (CANVAS DEMO, figure),
+  `website/src/components/marketing/FeaturePageTemplate.astro` (блок Canvas demo под условием
+  `page.demoVideos`), `website/src/pages/private-pdf-editor.astro` (свой figure). Других нет.
+- В каждом добавлено `<p class="demo-more"><a href="https://www.youtube.com/@Localpdf_v6"
+  target="_blank" rel="noopener noreferrer">More quick PDF demos on YouTube →</a></p>`.
+  Стили `.demo-more` (мелкий muted-текст, подчёркнутая ссылка, hover accent) — в
+  `website/src/layouts/MarketingLayout.astro`.
+- `website/src/data/lastmod.json`: `/` и `/private-pdf-editor` → 2026-12-20;
+  `video-manifest.json` пересобран (`seo:lastmod`), uploadDate compress-клипа уточнён.
+
+Проверено: `npm run build:web` — 91 страница; `npm run audit:seo` — passed. Страниц с `<video>` —
+7: `/`, `/features/compress-pdf`, `/features/edit-pdf`, `/features/merge-pdf`,
+`/features/protect-pdf`, `/features/sign-pdf`, `/private-pdf-editor`; на каждой ровно одна ссылка
+с нужными href/target/rel и текстом. Страниц со ссылкой без видео нет (feature-страницы без
+`demoVideos` ссылку не получают).
+
+Коммит `ab3a69d` (локально, НЕ запушен и НЕ задеплоен — пуш делает фаундер).
+
 ## Сессия 2026-12-20 (53) — Демо-ролик Compress PDF на /features/compress-pdf
 
 Задача от Промо: добавить новый демо-ролик на страницу Compress PDF, снятый с прод-версии.
