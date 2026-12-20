@@ -24,7 +24,7 @@ Last updated: 2026-12-20
 index.html) есть секция Canvas demo с новым mp4 и постером, старых путей нет; sha256 файлов в
 `website/dist/demo/` совпадают с новыми; VideoObject name/description/duration/uploadDate обновлены.
 
-Коммит `1c278a1` (локально, НЕ запушен и НЕ задеплоен — пуш делает фаундер).
+Коммит `1c278a1` (фикс) + `9431762` (журнал), запушено `fe575fc..9431762` в `origin/main`. Прод проверен: `/features/compress-pdf` содержит Canvas demo и `/demo/localpdf-compress-pdf.mp4`; sha256 mp4 `829d9a7a…` и постера `50c09317…` совпадают с новыми; VideoObject на странице — `Compress a 5 MB scanned PDF to 689 KB in the browser`, duration PT13S, uploadDate 2026-12-20T09:56:35+02:00.
 
 ## Сессия 2026-12-20 (52) — Новый демо-ролик на главной
 
@@ -53,7 +53,7 @@ index.html) есть секция Canvas demo с новым mp4 и постер�
 src, старых `workspace-a`/`workspace-b` нет; sha256 видео и постера в `website/dist/demo/` совпадают
 с новыми исходниками.
 
-Коммиты `aa016e4` (ролик, постер, метаданные) и `4fea5b1` (плашка в transcript/description); локально, НЕ запушены и НЕ задеплоены — пуш делает фаундер.
+Коммиты `aa016e4` (ролик, постер, метаданные) и `4fea5b1` (плашка в transcript/description), docs `0402152`/`d80daad`; запушено `fe575fc..9431762` в `origin/main`. Прод проверен: на главной `/demo/localpdf-drag-pages-between-documents.mp4` sha256 `2e081185…`, постер `b9b244e3…`; VideoObject duration PT10S, description/transcript с плашкой; `/features/compress-pdf` отдаёт демо Compress.
 
 ## Сессия 2026-12-18 (51) — Закрыть бренд: LocalPDF.online vs LocalPDF Studio
 
