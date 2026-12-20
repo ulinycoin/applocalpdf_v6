@@ -2,6 +2,30 @@
 
 Last updated: 2026-12-20
 
+## Сессия 2026-12-20 (53) — Демо-ролик Compress PDF на /features/compress-pdf
+
+Задача от Промо: добавить новый демо-ролик на страницу Compress PDF, снятый с прод-версии.
+
+- Скопированы `website/public/demo/localpdf-compress-pdf.mp4` (13.38 с, 1200×750, 24 fps, H.264,
+  sha256 `829d9a7adc8c40cb48cbdfa8096a1d4e873f7d71451132898c42b635ac82ab87`) и
+  `localpdf-compress-pdf-poster.webp` (sha256 `50c09317666e0fe40851c52c844e3926153018cd0679c8275c230c39f629d4f2`).
+- В `website/src/data/features/compress-pdf.ts` добавлен `demoVideos` (одна запись) с alt, caption,
+  title, description и transcript по фактическому ролику: invoices-scan-2026.pdf (6 pages · 5.0 MB),
+  Strong, Processing «Worker executing in private sandbox · 0 bytes sent to server», результат
+  Saved 4.33 MB (87%) · 5.01 MB → 688.8 KB, invoices-scan-2026-compressed.pdf 688.8 KB, Download,
+  кроссфейд в канвас; упомянуты плашка «Compress a 5 MB PDF without uploading» и чип.
+- `website/src/data/video-manifest.json`: новый клип `PT13S`, uploadDate
+  `2026-12-20T09:56:35+02:00`; обновлён uploadDate у drag-клипа после перегенерации.
+- `website/src/data/lastmod.json`: `/features/compress-pdf` → 2026-12-20 (после коммита
+  `seo:lastmod` сошёлся с датой коммита).
+
+Проверено: `npm run build:web` — 91 страница; `npm run audit:seo` — passed (VideoObject 8 объектов
+на 7 страницах); в `website/dist/features/compress-pdf.html` (Astro кладёт страницу .html, не
+index.html) есть секция Canvas demo с новым mp4 и постером, старых путей нет; sha256 файлов в
+`website/dist/demo/` совпадают с новыми; VideoObject name/description/duration/uploadDate обновлены.
+
+Коммит `1c278a1` (локально, НЕ запушен и НЕ задеплоен — пуш делает фаундер).
+
 ## Сессия 2026-12-20 (52) — Новый демо-ролик на главной
 
 Задача от Промо: заменить демо-ролик на главной на одобренный владельцем
