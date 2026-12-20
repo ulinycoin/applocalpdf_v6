@@ -18,16 +18,18 @@ Last updated: 2026-12-20
   figcaption в index.astro не менялся.
 - `website/src/data/video-manifest.json`: duration `PT10S`, uploadDate
   `2026-12-20T09:06:00+02:00` (пересобрано `npm run seo:lastmod` после коммита).
-- Расхождение: в самом mp4 плашки «Drag a page from one PDF into another» нет (она есть только
-  на постере); чип в видео есть. Транскрипт описывает фактическое видео без плашки; если плашка
-  обязательна в ролике — нужен перерендер (старый `scripts/record-studio-demos.mjs` не запускался).
+- Плашка-заголовок «Drag a page from one PDF into another» есть в самом mp4: видна примерно с
+  0.7 с до ~2.8 с, затем фейд-аут; чип «No upload — the files stay in this tab» виден весь ролик.
+  Перерендер не требовался. В первом отчёте я ошибочно написал, что плашки в видео нет:
+  проверял кадры 0.2/3.0 с и пропустил 1.5 с. Исправлено: transcript и description в
+  `website/src/data/page-demo-videos.ts` дополнены упоминанием плашки (коммит `4fea5b1`).
 
 Проверено: `npm run build:web` — 91 страница; `npm run audit:seo` — passed; VideoObject на главной
 получил новый description/transcript/duration; в `website/dist/index.html` остался только новый
 src, старых `workspace-a`/`workspace-b` нет; sha256 видео и постера в `website/dist/demo/` совпадают
 с новыми исходниками.
 
-Коммит `aa016e4` (локально, НЕ запушен и НЕ задеплоен — пуш делает фаундер).
+Коммиты `aa016e4` (ролик, постер, метаданные) и `4fea5b1` (плашка в transcript/description); локально, НЕ запушены и НЕ задеплоены — пуш делает фаундер.
 
 ## Сессия 2026-12-18 (51) — Закрыть бренд: LocalPDF.online vs LocalPDF Studio
 
