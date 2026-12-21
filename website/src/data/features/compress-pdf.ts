@@ -64,6 +64,10 @@ export const compress_pdf: FeaturePageData = {
         question: 'Can I compress a PDF before emailing it?',
         answer: 'Yes. Compression is designed for exactly this — make the file smaller before sending it via email, uploading to a portal, or archiving it.',
       },
+      {
+        question: 'What if a portal has a 200 KB limit and the file is still larger?',
+        answer: 'Choose the 200 KB target and the engine re-encodes images in steps until the file fits. If the smallest result it can produce is still larger, the result screen reports the achieved size instead of claiming the target was met; lower the image quality or split the packet before sending.',
+      },
     ],
     intentSection: {
       title: 'Compression jobs',
@@ -85,16 +89,34 @@ export const compress_pdf: FeaturePageData = {
     },
     sections: [
       {
-        title: 'Compress to a target size: 200 KB, 500 KB or 1 MB',
+        title: 'Compress a PDF to a size limit (200 KB / 500 KB / 1 MB)',
         paragraphs: [
           'Many portals and email gateways refuse a file above a fixed limit. The Compress panel takes a target size: pick the 200 KB, 500 KB or 1 MB preset, or type any size in megabytes. With a target set, the engine re-encodes images in steps and stops as soon as the file fits.',
           'A target is a ceiling, not a guarantee. If the smallest result the local engine can produce is still larger, the result screen says the target was not reached and shows the achieved size instead of claiming a fit.',
+          'It works on Windows, Mac, Linux, and Android — in your browser.',
+        ],
+      },
+      {
+        title: 'How to compress a PDF locally',
+        paragraphs: [
+          '1. Open LocalPDF and choose Compress PDF from the tool rail, then load the PDF from your device.',
+          '2. Pick a compression level — Light, Balanced, or Strong — or set a target size such as 200 KB, 500 KB, or 1 MB.',
+          '3. Press Compress PDF and download the smaller copy. To check the local handling, open the browser Network tab while you work: no request carries your document.',
+        ],
+      },
+      {
+        title: 'How to shrink a scanned client packet locally',
+        paragraphs: [
+          'A scanned client packet is usually several image-heavy PDFs that are too large for an email limit or a client portal. The local order that works: merge the scans into one packet, OCR them if they have no text layer, compress to the limit you were given, then check what leaves the device.',
+          'Open the scans in Merge PDF and drag the pages into one packet. If the scans are images without a text layer, run OCR on the packet in OCR PDF. Then open Compress PDF, choose the smallest target size the recipient accepts — 200 KB, 500 KB, or 1 MB — and download the result.',
+          'On a test packet, the same local flow compressed a 6-page scan from 5.01 MB to 688.8 KB with the Strong preset. The full walkthrough is in the guide “How to Shrink a Scanned Client Packet Before Sending It”.',
         ],
       },
     ],
     blogLinks: [
       { href: '/security', title: 'Security & privacy model' },
       { href: '/features/merge-pdf', title: 'Merge PDF locally' },
+      { href: '/blog/shrink-scanned-client-packet-before-sending', title: 'Shrink a scanned client packet' },
       { href: '/features/compress-pdf-to-200-kb', title: 'Compress PDF to 200 KB' },
       { href: '/features/compress-pdf-to-500-kb', title: 'Compress PDF to 500 KB' },
       { href: '/features/compress-pdf-to-1-mb', title: 'Compress PDF to 1 MB' },

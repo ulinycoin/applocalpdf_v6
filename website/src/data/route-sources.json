@@ -137,5 +137,8 @@
   "/changelog": [
     "src/pages/changelog.astro",
     "src/data/changelog.ts"
+  ],
+  "/blog/shrink-scanned-client-packet-before-sending": [
+    "src/content/blog/shrink-scanned-client-packet-before-sending.mdx"
   ]
 }

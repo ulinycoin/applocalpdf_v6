@@ -8,8 +8,8 @@ import type { FeaturePageData } from '../featurePages';
 export const merge_pdf: FeaturePageData = {
     slug: 'merge-pdf',
     title: 'Merge PDF Files Locally — Drag, Drop, and Combine Instantly',
-    metaTitle: 'Merge PDF Files Locally — No Upload Needed | LocalPDF',
-    metaDescription: 'Merge PDF files locally with drag and drop. Combine in your browser — no upload, works offline. Reorder pages and export one clean PDF.',
+    metaTitle: 'Merge PDF Locally Without Uploading | LocalPDF',
+    metaDescription: 'Merge PDF locally without uploading — combine scans, certificates and packet pages in your browser. No account; works offline.',
     intro: 'Merge should feel visual. Grab pages, drag them into place, reorder the packet, and export one clean PDF without fighting menus or waiting on upload loops.',
     demoVideos: [
       {
@@ -62,6 +62,10 @@ export const merge_pdf: FeaturePageData = {
         question: 'Do the original files get uploaded anywhere?',
         answer: 'No. Everything stays in your browser. Files are loaded from your device and merged locally — nothing is sent to a server.',
       },
+      {
+        question: 'Can I merge PDFs locally without uploading them?',
+        answer: 'Yes. LocalPDF reads the files from your device and merges pages in the browser; no document is sent to a server. After the page loads, the merge also works with the network disconnected.',
+      },
     ],
     sections: [
       {
@@ -83,6 +87,20 @@ export const merge_pdf: FeaturePageData = {
         paragraphs: [
           'Open your browser developer tools, switch to Network, then merge two PDFs. The list fills with the page\'s own assets, but no request carries your document — the file never shows up in a request body.',
           'For a harder test: load LocalPDF once, disconnect the network, and merge again. The tool keeps working because the engine already runs on your device.',
+        ],
+      },
+      {
+        title: 'Join PDFs offline',
+        paragraphs: [
+          'Join PDFs offline in the same tab: after LocalPDF has loaded once, the merge keeps working with no network connection. Open the files, drag the pages into one workspace, and export — the join runs in the browser, not on a server.',
+          'A dropped connection does not interrupt the packet, and the files never wait in an upload queue. That is the practical difference between a local joiner and a page that sends your documents somewhere to combine them.',
+        ],
+      },
+      {
+        title: 'Merging intake scans and client packets',
+        paragraphs: [
+          'Use Merge PDF to turn a stack of intake scans, signed certificates, appendices, and client packet pages into one document. Drag the scans into the order the recipient expects, then export the packet.',
+          'The merge runs locally in the browser, so intake forms and client data do not leave the tab. If the packet is too large because the scans are heavy, compress it after merging; if the scans have no text layer, run OCR first.',
         ],
       },
     ],
@@ -107,6 +125,7 @@ export const merge_pdf: FeaturePageData = {
     blogLinks: [
       { href: '/features/compress-pdf', title: 'Compress the merged packet' },
       { href: '/features/split-pdf', title: 'Split pages back out' },
+      { href: '/blog/shrink-scanned-client-packet-before-sending', title: 'Shrink a scanned client packet' },
       { href: '/use-cases/lawyers', title: 'PDF workflows for lawyers' },
       { href: '/use-cases/accountants', title: 'PDF workflows for accountants' },
     ],

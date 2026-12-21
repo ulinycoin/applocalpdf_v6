@@ -112,6 +112,7 @@ const sitemapAllowList = new Set([
   'https://localpdf.online/refund-policy',
   'https://localpdf.online/how-local-pdf-processing-works',
   'https://localpdf.online/localpdf',
+  'https://localpdf.online/blog/shrink-scanned-client-packet-before-sending',
 ]);
 
 // https://astro.build/config

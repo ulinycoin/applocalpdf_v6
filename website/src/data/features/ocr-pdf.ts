@@ -8,7 +8,7 @@ import type { FeaturePageData } from '../featurePages';
 export const ocr_pdf: FeaturePageData = {
     slug: 'ocr-pdf',
     title: 'OCR PDF Locally — Extract Text from Scans Without Upload',
-    metaTitle: 'OCR PDF Locally — Extract Text, No Upload | LocalPDF',
+    metaTitle: 'OCR PDF Locally — Free, No Upload, Extract Text | LocalPDF',
     metaDescription: 'Extract text from scanned PDFs locally — no upload, no server. Free OCR runs in your browser via WebAssembly. Make scans searchable in seconds, works offline.',
     intro: 'OCR is a trust-heavy workflow because scanned PDFs often contain legal, medical, or financial information. LocalPDF makes it private and fast.',
     canvasTool: FEATURE_PAGE_CANVAS_TOOLS['ocr-pdf'],
@@ -51,6 +51,14 @@ export const ocr_pdf: FeaturePageData = {
         question: 'How long does OCR take per page?',
         answer: 'OCR typically processes one page in 1–2 seconds, depending on the document complexity and your device speed.',
       },
+      {
+        question: 'Is PDF OCR free?',
+        answer: 'Yes. OCR is free on every LocalPDF plan; the free tier includes 3 downloads per day. Pro is a one-time $9.50 purchase that removes the download limit.',
+      },
+      {
+        question: 'Which PDF tools do OCR locally?',
+        answer: 'A local OCR tool reads the scan without sending it to a server. LocalPDF runs OCR in the browser tab via WebAssembly; after the page loads, you can disconnect the network and the OCR still works.',
+      },
     ],
     intentSection: {
       title: 'OCR jobs',
@@ -70,8 +78,19 @@ export const ocr_pdf: FeaturePageData = {
         },
       ],
     },
+    sections: [
+      {
+        title: 'OCR PDF locally — free, no upload',
+        paragraphs: [
+          'LocalPDF runs OCR in the browser on your device using WebAssembly and a worker, so a scanned PDF does not need to be uploaded to a server. OCR is free on every plan; the free tier includes 3 downloads per day, and Pro is a one-time $9.50 purchase that removes the download cap.',
+          'Open a scan, run OCR, and export the searchable result. Supported OCR languages include English, Japanese, Chinese, Korean, German, French, Spanish, Italian, Portuguese, Arabic, Hindi, and Ukrainian; typical pages take 1–2 seconds each, depending on the scan and device.',
+          'A quick test for any “local OCR” claim: load the page, disconnect the network, and run OCR. LocalPDF keeps working because the engine is already in the tab.',
+        ],
+      },
+    ],
     blogLinks: [
       { href: '/security', title: 'Security & privacy model' },
+      { href: '/blog/shrink-scanned-client-packet-before-sending', title: 'Shrink a scanned client packet' },
       { href: '/features/compress-pdf', title: 'Compress PDF locally' },
     ],
     monetizationBlock: {

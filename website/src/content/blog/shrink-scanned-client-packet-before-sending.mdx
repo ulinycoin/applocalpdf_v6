@@ -1,0 +1,43 @@
+---
+title: "How to Shrink a Scanned Client Packet Before Sending It"
+description: "A four-step local workflow for shrinking a scanned client packet: merge the scans, run OCR, compress to the portal limit, and check what leaves your device."
+pubDate: 2026-12-21
+tags: ["compress", "scan", "ocr", "merge", "workflow"]
+category: "Tutorials"
+draft: false
+featured: true
+keywords: ["shrink scanned client packet", "compress scanned pdf locally", "scanned client packet workflow", "merge scan packet", "ocr scanned pdf"]
+difficulty: "beginner"
+relatedTools: ["merge-pdf", "ocr-pdf", "compress-pdf"]
+author: "LocalPDF Team"
+---
+
+A scanned client packet is usually several image-heavy PDFs that are too large for an email limit or a client portal. You can shrink it locally in four steps: merge the scans into one packet, OCR the scans if they have no text layer, compress the packet to the size limit you were given, and check what leaves the device.
+
+Nothing in that list needs an upload-first tool, and the packet can stay in one browser tab from the first scan to the final download.
+
+## 1. Merge the packet
+
+Start with [Merge PDF](/features/merge-pdf). Open the intake scans and any cover pages, certificates, or appendices in the same workspace, then drag the pages into the order the recipient expects. One document is easier to compress, OCR, and send than a folder of separate scans.
+
+The page movement happens in the browser on files already open in the tab. There is no server-side merge queue holding the client packet while you reorder it.
+
+## 2. OCR the scans
+
+If the packet is a stack of images with no text layer, run [OCR PDF](/features/ocr-pdf) before you compress it. The text layer makes the packet searchable, copyable, and easier to review; it also avoids compressing text that only exists as pixels.
+
+LocalPDF runs OCR in the browser using WebAssembly, typically at 1–2 seconds per page. It supports English, Japanese, Chinese, Korean, German, French, Spanish, Italian, Portuguese, Arabic, Hindi, and Ukrainian.
+
+## 3. Compress to the limit you were given
+
+Open [Compress PDF](/features/compress-pdf) and pick the smallest preset the recipient accepts: **200 KB**, **500 KB**, or **1 MB**. The target is a ceiling, not a guarantee: if the smallest result the local engine can produce is still larger, the result screen shows the achieved size instead of claiming the target was reached.
+
+On a recorded test packet, the Strong preset took a 6-page scan from **5.01 MB to 688.8 KB** — a reduction of 4.33 MB (87%). The same screen lets you choose Light, Balanced, or Strong and then download the compressed copy.
+
+## 4. Check what leaves the device
+
+Open the browser's Network tab while you merge, run OCR, and compress. Page assets load normally, but no request carries the PDF; the processing stays in the tab, and the document is not uploaded for these steps.
+
+If the packet contains redacted sections, run [Privacy Check](/features/check-redacted-pdf) before sending to confirm that text still copies from beneath a fill or image, and that author metadata, scripts, attachments, annotations, and form values are clean. When the packet leaves your desk, it should carry only what you meant to send.
+
+The whole workflow — merge, OCR, compress, check — happens on files already open in the browser. Nothing is uploaded for the processing steps, and the file never left the tab.

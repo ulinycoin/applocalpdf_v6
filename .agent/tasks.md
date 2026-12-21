@@ -1,6 +1,43 @@
 # Active Tasks
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
+
+## Сессия 2026-12-21 (55) — Пакет по недельному радару (сверка с Аналитиком #W16)
+
+Сверка с Аналитиком (GSC 13–19.12 к 06–12.12): compress 304/33 (было 238/15, поз. 4.7 vs 5.8),
+merge 247/32 (230/26, поз. 4.8), edit+sign 310/37 (240/35), ocr 124/3 (59/1, поз. 10.4),
+scanned client packet 16–21/0; сайт 341 клик / 3870 показов / CTR 8.8% / поз. 8.3 против
+317 / 3759 / 8.4% / 7.3. Аналитик подтвердил: OS-запросы мизерные (windows 3, mac 6, android 1,
+linux 0) — отдельные H2 под ОС не делать; /private-pdf-editor — 188 слов/2 H2 (сходится с моими
+185), расширять; приоритеты: Compress → Merge → /private-pdf-editor → OCR → новый гайд.
+
+Пакет изменений (один коммит):
+- `website/src/data/features/compress-pdf.ts`: H2 «Compress a PDF to a size limit (200 KB / 500 KB
+  / 1 MB)» (было «Compress to a target size...»), «How to compress a PDF locally» (3 шага + Network),
+  «How to shrink a scanned client packet locally»; одна строка про Windows/Mac/Linux/Android — в
+  браузере; FAQ про 200 KB лимит; ссылка на новый гайд. Title не менялся.
+- `website/src/data/features/merge-pdf.ts`: metaTitle → `Merge PDF Locally Without Uploading | LocalPDF`,
+  metaDescription под «combine scans, certificates and packet pages in your browser. No account;
+  works offline»; H2 «Join PDFs offline», «Merging intake scans and client packets»; FAQ про
+  локальный merge; ссылка на гайд.
+- `website/src/data/features/ocr-pdf.ts`: metaTitle с Free; H2 «OCR PDF locally — free, no upload»;
+  FAQ «Is PDF OCR free?» и «Which PDF tools do OCR locally?»; ссылка на гайд.
+- `website/src/pages/private-pdf-editor.astro`: H2 «Edit, sign, redact and merge PDFs on your device»
+  и «When to edit in a browser instead of uploading» (≈+300 слов, OS-строка, Network-проверка,
+  фраза про safest PDF editors for sensitive business documents).
+- Новый гайд `website/src/content/blog/shrink-scanned-client-packet-before-sending.mdx`
+  («How to Shrink a Scanned Client Packet Before Sending It»): merge → OCR → compress to limit →
+  Network/Privacy Check; 200 KB/500 KB/1 MB, 5.01 MB → 688.8 KB, 0 bytes sent to server перефразирован
+  под copy-audit; 4 H2 по шагам. Добавлен в `sitemapAllowList` (`website/astro.config.mjs`) и
+  `route-sources.json`; blog-пост не noindex, есть в sitemap и blog hub.
+- `website/src/data/lastmod.json`: изменённые feature-страницы, /private-pdf-editor и новый гайд —
+  2026-12-21.
+
+Проверено: `npm run build:web` — 92 страницы; `npm run audit:seo` — passed (44 URL, 8 VideoObject
+на 7 страницах); в собранных страницах проверены новые H2/meta/FAQ, YouTube-ссылка осталась; новый
+гайд собран, не noindex, есть в sitemap и `blog.html`.
+
+Коммит `a77655b` (один пакетный коммит; локально, НЕ запушен и НЕ задеплоен).
 
 ## Сессия 2026-12-20 (54) — Ссылка на YouTube под демо-роликами
 
