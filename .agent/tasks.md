@@ -37,7 +37,11 @@ linux 0) — отдельные H2 под ОС не делать; /private-pdf-e
 на 7 страницах); в собранных страницах проверены новые H2/meta/FAQ, YouTube-ссылка осталась; новый
 гайд собран, не noindex, есть в sitemap и `blog.html`.
 
-Коммит `a77655b` (один пакетный коммит; локально, НЕ запушен и НЕ задеплоен).
+Коммит `71b47ac` (один пакетный коммит), запушено `59c10e3..71b47ac` в `origin/main`. Прод проверен:
+на `/features/compress-pdf` есть «How to shrink a scanned client packet locally», на
+`/features/merge-pdf` — «Join PDFs offline» и новый title, на `/features/ocr-pdf` —
+«OCR PDF locally — free, no upload», на `/private-pdf-editor` — «When to edit in a browser instead
+of uploading»; новый гайд и `/features/merge-pdf` отдают 200, гайд есть в sitemap.
 
 ## Сессия 2026-12-20 (54) — Ссылка на YouTube под демо-роликами
 
