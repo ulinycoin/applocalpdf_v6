@@ -2,6 +2,38 @@
 
 Last updated: 2026-12-21
 
+## Сессия 2026-12-21 (56) — Новый edit-text ролик на /features/edit-pdf (W17)
+
+Задача от Промо: заменить highlight-демо на новый edit-text ролик, сохранив add-text.
+
+- Скопированы `website/public/demo/localpdf-edit-text.mp4` (9.875 с, 1200×750, 24 fps, sha256
+  `c02f92958618ef5db686fd5424436451821e1deedf281fa37642e7258efad015`) и
+  `localpdf-edit-text-poster.webp` (`2b7ebd3f29a039a557222933f50010267e451da0e95653ff1cb6dd3c404e1a23`).
+  Старые `localpdf-highlight-pdf-text.mp4`/`-poster.webp` оставлены на диске (не удалялись).
+- `website/src/data/features/edit-pdf.ts`: первый demoVideos-элемент заменён на edit-text
+  (`contract-edit.pdf`, title pill «Fix a typo in a PDF without uploading», чип «No upload — the
+  files stay in this tab», Text tool, строка «Schedual A in line with the timelines agreed in
+  writing.», исправление Schedual → Schedule, Save, тост «Changes applied to PDF page.»,
+  кроссфейд); add-text оставлен вторым.
+- `scripts/gen-video-manifest.mjs`: старые клипы, оставленные на диске для отката, больше не валят
+  coverage-проверку — выводят note; phantom-проверка (страница ссылается на отсутствующий файл)
+  осталась. Иначе `seo:lastmod` падал бы после удаления highlight из данных.
+- `video-manifest.json`: новый клип `PT10S`, uploadDate `2026-12-21T20:01:22.992Z` (до коммита;
+  после коммита `seo:lastmod` уточнит дату); highlight остался в манифесте как архивный.
+- `lastmod.json`: `/features/edit-pdf` → 2026-12-21.
+
+Расхождение с описанием Промо: в самом клипе редактор открывается на **114%** (не 235%), в панели
+Typography стоит **Size 12** (не 13), B не выглядит включённым. Транскрипт написан по фактическим
+кадрам (114%, Helvetica, size 12), без 235/13/Bold.
+
+Проверено: `npm run build:web` — 92 страницы; `npm run audit:seo` — passed; в
+`website/dist/features/edit-pdf.html` два video: `localpdf-edit-text.mp4` + `localpdf-add-text-to-pdf.mp4`
+и их постеры; старый highlight не упоминается ни в одной собранной HTML-странице; старые файлы
+физически на месте в `public/demo/` и `dist/demo/`; VideoObject нового клипа — «Fix a typo in a PDF
+without uploading»; YouTube-ссылка на странице осталась.
+
+Коммит W17 — один локальный коммит (не запушен и не задеплоен; хеш — в отчёте).
+
 ## Сессия 2026-12-21 (55) — Пакет по недельному радару (сверка с Аналитиком #W16)
 
 Сверка с Аналитиком (GSC 13–19.12 к 06–12.12): compress 304/33 (было 238/15, поз. 4.7 vs 5.8),

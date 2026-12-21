@@ -13,13 +13,13 @@ export const edit_pdf: FeaturePageData = {
     intro: 'Use LocalPDF when you need to change a PDF directly without sending a sensitive file through an upload-first editor.',
     demoVideos: [
       {
-        src: '/demo/localpdf-highlight-pdf-text.mp4',
-        poster: '/demo/localpdf-highlight-pdf-text-poster.webp',
-        alt: 'Highlighting two lines of a contract with the highlighter tool in the LocalPDF canvas editor',
-        caption: 'Highlighting a clause with the highlighter. Recorded from the running app.',
-        title: 'Highlight two clauses of a contract with the highlighter',
-        description: 'Two lines of a service agreement marked with the highlighter tool in the LocalPDF canvas. Recorded from the running app.',
-        transcript: 'A one-page service agreement is open in the LocalPDF canvas. The Markup tool is selected and a highlight colour is picked from the palette. Two clauses are swept with the highlighter: the first sentence of "1. Scope of Work", then "2. Fees and Payment". Both lines stay marked on the page while the rest of the agreement is left unchanged. Highlighting runs in the browser on the open file, so the contract is never uploaded to annotate it.',
+        src: '/demo/localpdf-edit-text.mp4',
+        poster: '/demo/localpdf-edit-text-poster.webp',
+        alt: 'Selecting the Text tool in contract-edit.pdf, correcting "Schedual" to "Schedule", and saving the page in the LocalPDF editor',
+        caption: 'Fixing a typo in a contract line and saving the page. Recorded from the running app.',
+        title: 'Fix a typo in a PDF without uploading',
+        description: 'In contract-edit.pdf, the word "Schedual" is corrected to "Schedule" on the line about the timelines, and the page is saved from the LocalPDF editor. Recorded from the running app.',
+        transcript: 'The LocalPDF canvas shows contract-edit.pdf (1 page) with the title pill "Fix a typo in a PDF without uploading" and the chip "No upload — the files stay in this tab". The pointer opens Text from the tool rail and the page opens in the editor at 114% zoom. The pointer clicks the line "Schedual A in line with the timelines agreed in writing."; the inline editor opens with Helvetica and size 12. The word "Schedual" is selected, retyped as "Schedule", and the pointer presses Save. The toast reads "Changes applied to PDF page.", then the clip crossfades back to the canvas for the loop.',
       },
       {
         src: '/demo/localpdf-add-text-to-pdf.mp4',
