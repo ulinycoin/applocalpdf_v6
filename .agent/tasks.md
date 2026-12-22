@@ -51,8 +51,10 @@ lint` падает на существующих 65 ошибках в cli/ и д
 реальном PDF с outline, созданном MuPDF: before outlines ['Confidential salary line'], after
 sanitize outlines [] и rawLeak []; catalog Outlines отсутствует.
 
-Локально, НЕ закоммичено и НЕ запушено (нужен OK владельца). В истории также остаётся неотправленный
-локальный коммит W17 (`e2ea99e`, демо edit-text).
+Коммит `3199e99` (фикс Outlines + тесты + changelog/журнал), запушено `e2ea99e..3199e99` в
+`origin/main`. Прод проверен: `/changelog` содержит запись «Privacy Check now catches text hidden
+in PDF bookmarks», `/features/check-redacted-pdf` — bookmark titles, `/features/edit-pdf` отдаёт
+`localpdf-edit-text.mp4` (W17 уже в проде), `/app/studio` — бандл `assets/index-CDB92Hzd.js`.
 
 ## Сессия 2026-12-21 (56) — Новый edit-text ролик на /features/edit-pdf (W17)
 
@@ -84,7 +86,7 @@ Typography стоит **Size 12** (не 13), B не выглядит включ�
 физически на месте в `public/demo/` и `dist/demo/`; VideoObject нового клипа — «Fix a typo in a PDF
 without uploading»; YouTube-ссылка на странице осталась.
 
-Коммит W17 — один локальный коммит (не запушен и не задеплоен; хеш — в отчёте).
+Коммит `e2ea99e`; запушен владельцем в `origin/main`. Прод `/features/edit-pdf` отдаёт `localpdf-edit-text.mp4` (проверено 2026-12-22).
 
 ## Сессия 2026-12-21 (55) — Пакет по недельному радару (сверка с Аналитиком #W16)
 
