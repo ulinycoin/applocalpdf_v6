@@ -19,7 +19,7 @@ export const check_redacted_pdf: FeaturePageData = {
   capabilities: [
     'Find text runs that a later fill or image covers',
     'Show which page and which words are still copyable',
-    'Report author metadata, XMP, scripts, attachments, annotations and form values',
+    'Report author metadata, XMP, scripts, attachments, annotations, form values and bookmark titles',
     'Clean the file locally and check it again after cleaning',
   ],
   whyLocal: [
@@ -29,7 +29,7 @@ export const check_redacted_pdf: FeaturePageData = {
   ],
   howItWorks: [
     'Open the checker and drop in the PDF you received.',
-    'Read the verdict: text under a cover, hidden structure, or clean.',
+    'Read the verdict: text under a cover, hidden structure (including bookmark titles), or clean.',
     'Optionally clean the file, which removes the text and re-checks the result.',
   ],
   useCases: [
@@ -62,7 +62,7 @@ export const check_redacted_pdf: FeaturePageData = {
     {
       title: 'Hidden structure travels with the file',
       paragraphs: [
-        'Redaction is not only about the visible page. Author and title metadata, the XMP packet, JavaScript, attached files, annotations and filled form fields all survive a simple cover-up and are easy to pull out of the file.',
+        'Redaction is not only about the visible page. Author and title metadata, the XMP packet, JavaScript, attached files, annotations, filled form fields and bookmark titles in the PDF outline all survive a simple cover-up and are easy to pull out of the file.',
         'The check lists each of them, and the cleaner removes them together with the covered text.',
       ],
     },
@@ -89,7 +89,7 @@ export const check_redacted_pdf: FeaturePageData = {
     {
       question: 'How can I tell if a PDF is properly redacted?',
       answer:
-        'Open it in LocalPDF and run Privacy Check. It reports text that still sits under a fill or an image, plus author metadata, scripts, attachments, annotations and form values. A properly redacted file comes back clean.',
+        'Open it in LocalPDF and run Privacy Check. It reports text that still sits under a fill or an image, plus author metadata, scripts, attachments, annotations, form values and bookmark titles from the PDF outline. A properly redacted file comes back clean.',
     },
     {
       question: 'Is it safe to check a confidential PDF here?',

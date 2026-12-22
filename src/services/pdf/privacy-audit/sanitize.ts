@@ -2,6 +2,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef } from 'pdf-lib';
 import type { WorkerStudioRectEditElement } from '../../../core/types/contracts';
 import { applyStudioTextEditsToPdfBytes } from '../studio-text-edit-applier';
 import type { PrivacyRedactionRect } from './span-rects';
+import { removeOutlines } from '../pdf-outlines';
 
 export interface PrivacySanitizeResult {
   bytes: Uint8Array;
@@ -14,6 +15,7 @@ export interface PrivacySanitizeResult {
     embeddedFiles: number;
     annotations: number;
     formFields: boolean;
+    outlines: number;
   };
 }
 
@@ -38,6 +40,7 @@ function rectElement(rect: PrivacyRedactionRect, pageIndex: number, index: numbe
 
 function stripStructure(pdf: PDFDocument): PrivacySanitizeResult['structure'] {
   const catalog = pdf.catalog;
+  const outlines = removeOutlines(pdf);
   let metadataCleared = 0;
   const infoRef = pdf.context.trailerInfo.Info;
   if (infoRef instanceof PDFRef) {
@@ -92,7 +95,7 @@ function stripStructure(pdf: PDFDocument): PrivacySanitizeResult['structure'] {
   }
   catalog.delete(PDFName.of('AcroForm'));
 
-  return { metadataCleared, xmp, javascript, embeddedFiles, annotations, formFields };
+  return { metadataCleared, xmp, javascript, embeddedFiles, annotations, formFields, outlines };
 }
 
 /**

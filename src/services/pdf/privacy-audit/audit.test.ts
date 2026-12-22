@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PDFDocument, PDFName, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFHexString, PDFName, StandardFonts, rgb } from 'pdf-lib';
 import { auditPrivacy } from './audit';
 import { withoutOverlaps } from './detectors';
 import { sanitizePrivacyBytes } from './sanitize';
@@ -88,4 +88,29 @@ test('single-stream /Contents does not fail the audit (Chrome-style file)', asyn
   assert.equal(report.pageCount, 1);
   assert.equal(report.coveredText.length, 1);
   assert.match(report.coveredText[0]!.text, /Latvian summons/);
+});
+
+test('audit reports bookmark titles as hidden structure', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  page.drawText('Public page text', { x: 60, y: 760, size: 12, font });
+
+  const outlinesRef = doc.context.nextRef();
+  const itemRef = doc.context.nextRef();
+  doc.context.assign(outlinesRef, doc.context.obj({
+    Type: PDFName.of('Outlines'),
+    First: itemRef,
+    Last: itemRef,
+    Count: 1,
+  }));
+  doc.context.assign(itemRef, doc.context.obj({
+    Title: PDFHexString.fromText('Confidential client list'),
+    Parent: outlinesRef,
+  }));
+  doc.catalog.set(PDFName.of('Outlines'), outlinesRef);
+  const bytes = await doc.save();
+
+  const report = await auditPrivacy(new Blob([bytes.slice().buffer as ArrayBuffer]), 'bookmarks.pdf');
+  assert.deepEqual(report.structure.outlines, ['Confidential client list']);
 });

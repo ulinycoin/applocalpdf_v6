@@ -1,5 +1,6 @@
 import type { WorkerStudioEditElement, WorkerStudioRectEditElement } from '../../../core/types/contracts';
 import { collectLinkedBackgroundOwners, isCoverRect, isUserCoverRect } from '../text-edit';
+import { readOutlineTitles } from '../pdf-outlines';
 import type { RedactCheck, RedactCertificate, RedactCheckId, RedactCheckResult, RedactVerifyResult } from './redact-verify-types';
 
 /**
@@ -283,6 +284,7 @@ async function extractAllTextFromOutputBytes(bytes: Uint8Array): Promise<string>
  */
 async function checkMetadataXmp(
   outputBytes: Uint8Array,
+  redactedStrings: string[] = [],
 ): Promise<RedactCheck> {
   try {
     const { PDFDocument, PDFDict, PDFName, PDFRef } = await import('pdf-lib');
@@ -310,6 +312,27 @@ async function checkMetadataXmp(
     const xmpEntry = doc.catalog.get(PDFName.of('Metadata'));
     if (xmpEntry) {
       return { id: 'metadata_xmp', result: 'fail', message: 'XMP /Metadata stream present in catalog' };
+    }
+
+    // Bookmark titles live in /Outlines and are not part of the page text; a cover on the page
+    // does not remove them. Report a title that still carries a redacted string.
+    const outlineTitles = readOutlineTitles(doc);
+    if (outlineTitles.length > 0 && redactedStrings.length > 0) {
+      const needles = redactedStrings
+        .map((value) => value.trim().toLowerCase())
+        .filter((value) => value.length >= 3);
+      const leakedTitles = outlineTitles.filter((title) => {
+        const normalized = title.toLowerCase();
+        return needles.some((needle) => normalized.includes(needle) || needle.includes(normalized));
+      });
+      if (leakedTitles.length > 0) {
+        const sample = leakedTitles.slice(0, 3).join('; ');
+        return {
+          id: 'metadata_xmp',
+          result: 'fail',
+          message: `Bookmark title(s) still contain redacted text: ${sample}`,
+        };
+      }
     }
 
     // Raw byte scan: catch embedded XMP packets that pdf-lib might not surface
@@ -535,7 +558,7 @@ export async function verifyRedactedPdf(
   // Step 2: Run all 4 checks in parallel
   const [textExtract, metadataXmp, annotations, rawBytes] = await Promise.all([
     checkTextExtract(outputBytes, redactedStrings),
-    checkMetadataXmp(outputBytes),
+    checkMetadataXmp(outputBytes, redactedStrings),
     checkAnnotations(outputBytes),
     checkRawBytes(outputBytes, redactedStrings, appVersion),
   ]);

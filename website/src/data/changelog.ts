@@ -14,6 +14,17 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-22',
+    title: 'Privacy Check now catches text hidden in PDF bookmarks',
+    summary:
+      'Bookmark titles live in the PDF outline, outside page content, so a whiteout or a cleaned file could still show the removed heading in the reader’s bookmarks panel.',
+    items: [
+      'Privacy Check and the redaction check now report bookmark titles as hidden structure and show them in the report.',
+      'Cleaning removes the whole /Outlines tree from the PDF, so the removed text is gone from the saved file and from its raw bytes too.',
+      'Whiteout verification fails when a bookmark title still contains a redacted string.',
+    ],
+  },
+  {
     date: '2026-12-18',
     title: 'Clearer brand: LocalPDF.online is the official site',
     summary:

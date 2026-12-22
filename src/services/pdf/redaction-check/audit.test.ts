@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PDFDocument, PDFName, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFHexString, PDFName, StandardFonts, rgb } from 'pdf-lib';
 import { checkRedaction, pageContent } from './audit';
 import { findCoveredTextRuns } from './shadow-text';
 
@@ -97,4 +97,31 @@ test('page /Contents as a single stream ref does not throw (Chrome-style file)',
   assert.equal(report.counts.fill, 1);
   assert.equal(report.findings[0]!.kind, 'fill');
   assert.notEqual(report.verdict, 'clean');
+});
+
+test('bookmark titles make a PDF with no covered page text report hidden structure', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  page.drawText('Visible text only', { x: 60, y: 700, size: 12, font });
+
+  const outlinesRef = doc.context.nextRef();
+  const itemRef = doc.context.nextRef();
+  doc.context.assign(outlinesRef, doc.context.obj({
+    Type: PDFName.of('Outlines'),
+    First: itemRef,
+    Last: itemRef,
+    Count: 1,
+  }));
+  doc.context.assign(itemRef, doc.context.obj({
+    Title: PDFHexString.fromText('Deleted salary line'),
+    Parent: outlinesRef,
+  }));
+  doc.catalog.set(PDFName.of('Outlines'), outlinesRef);
+  const bytes = await doc.save();
+
+  const report = await checkRedaction(new Blob([bytes.slice().buffer as ArrayBuffer]), 'bookmarks.pdf');
+  assert.deepEqual(report.findings, []);
+  assert.deepEqual(report.structure.outlines, ['Deleted salary line']);
+  assert.equal(report.verdict, 'hidden-structure');
 });

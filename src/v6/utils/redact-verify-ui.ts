@@ -18,7 +18,7 @@ export interface StudioRedactVerifyState {
 
 const CHECK_LABELS: Record<string, string> = {
   text_extract: 'Text extract',
-  metadata_xmp: 'Metadata / XMP',
+  metadata_xmp: 'Metadata / XMP / bookmarks',
   annotations: 'Annotations',
   raw_bytes: 'Raw bytes',
   error: 'Verify engine',

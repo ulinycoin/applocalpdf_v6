@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PDFArray, PDFDocument, PDFRawStream, PDFRef, StandardFonts, decodePDFRawStream } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFRef, StandardFonts, decodePDFRawStream, rgb } from 'pdf-lib';
 import { auditPrivacy } from './audit';
 import { sanitizePrivacyBytes } from './sanitize';
+import { findRedactedStringsInRawBytes } from '../redact-verify';
 
 test('sanitize removes the finding from the text and strips the hidden structure', async () => {
   const doc = await PDFDocument.create();
@@ -65,4 +66,71 @@ test('the cover is painted after a flattened form, so a widget background cannot
   const coverAt = stream.lastIndexOf('1 1 1 rg');
   assert.ok(widgetAt >= 0, 'the flattened widget should be in the page stream');
   assert.ok(coverAt > widgetAt, 'the cover must be drawn after the widget appearance');
+});
+
+test('sanitize removes bookmark titles so removed text is gone from raw bytes too', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  page.drawText('Public page text', { x: 60, y: 760, size: 12, font });
+
+  const outlinesRef = doc.context.nextRef();
+  const itemRef = doc.context.nextRef();
+  doc.context.assign(outlinesRef, doc.context.obj({
+    Type: PDFName.of('Outlines'),
+    First: itemRef,
+    Last: itemRef,
+    Count: 1,
+  }));
+  doc.context.assign(itemRef, doc.context.obj({
+    Title: PDFHexString.fromText('Confidential client list'),
+    Parent: outlinesRef,
+  }));
+  doc.catalog.set(PDFName.of('Outlines'), outlinesRef);
+  const bytes = await doc.save();
+
+  const before = await auditPrivacy(new Blob([bytes.slice().buffer as ArrayBuffer]), 'bookmarks.pdf');
+  assert.deepEqual(before.structure.outlines, ['Confidential client list']);
+
+  const result = await sanitizePrivacyBytes(bytes, []);
+  const after = await auditPrivacy(new Blob([result.bytes.slice().buffer as ArrayBuffer]), 'bookmarks-cleaned.pdf');
+  assert.deepEqual(after.structure.outlines, []);
+  assert.equal(result.structure.outlines, 1);
+  assert.deepEqual(findRedactedStringsInRawBytes(result.bytes, ['Confidential client list']), []);
+});
+
+test('a covered line that survives in a bookmark is reported and removed end to end', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  page.drawText('Confidential salary line', { x: 60, y: 700, size: 14, font });
+  page.drawRectangle({ x: 55, y: 680, width: 260, height: 40, color: rgb(0, 0, 0) });
+
+  const outlinesRef = doc.context.nextRef();
+  const itemRef = doc.context.nextRef();
+  doc.context.assign(outlinesRef, doc.context.obj({
+    Type: PDFName.of('Outlines'),
+    First: itemRef,
+    Last: itemRef,
+    Count: 1,
+  }));
+  doc.context.assign(itemRef, doc.context.obj({
+    Title: PDFHexString.fromText('Confidential salary line'),
+    Parent: outlinesRef,
+  }));
+  doc.catalog.set(PDFName.of('Outlines'), outlinesRef);
+  const bytes = await doc.save();
+
+  const before = await auditPrivacy(new Blob([bytes.slice().buffer as ArrayBuffer]), 'spark-case.pdf');
+  assert.equal(before.coveredText.length, 1);
+  assert.deepEqual(before.structure.outlines, ['Confidential salary line']);
+
+  const cleaned = await sanitizePrivacyBytes(
+    bytes,
+    before.coveredText.map((finding) => finding.rect),
+  );
+  const after = await auditPrivacy(new Blob([cleaned.bytes.slice().buffer as ArrayBuffer]), 'spark-case-clean.pdf');
+  assert.deepEqual(after.coveredText, []);
+  assert.deepEqual(after.structure.outlines, []);
+  assert.deepEqual(findRedactedStringsInRawBytes(cleaned.bytes, ['Confidential salary line']), []);
 });

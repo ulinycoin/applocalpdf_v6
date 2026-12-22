@@ -54,8 +54,11 @@ export const run: ToolLogicFunction = async ({ inputIds, options, fs, emitProgre
   emitProgress?.(90);
 
   const residualText = residual.findings.length + residual.coveredText.length;
-  if (residualText > 0) {
-    throw new Error(`The file still contains ${residualText} match(es) after cleaning`);
+  const residualOutlines = residual.structure.outlines.length;
+  if (residualText > 0 || residualOutlines > 0) {
+    throw new Error(
+      `The file still contains ${residualText} match(es) and ${residualOutlines} bookmark title(s) after cleaning`,
+    );
   }
 
   // The certificate repeats what the second pass actually measured — no check is hardcoded to pass.
@@ -65,7 +68,8 @@ export const run: ToolLogicFunction = async ({ inputIds, options, fs, emitProgre
   const metadataLeaks = Object.keys(structure.metadata).length > 0
     || structure.xmp
     || structure.javascript
-    || structure.embeddedFiles.length > 0;
+    || structure.embeddedFiles.length > 0
+    || structure.outlines.length > 0;
   const annotationLeaks = structure.annotations > 0 || structure.formFields > 0;
   const checks: RedactCheck[] = [
     {

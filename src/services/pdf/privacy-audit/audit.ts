@@ -4,6 +4,7 @@ import { detectPrivacyMatches, type PrivacyFindingKind } from './detectors';
 import { buildSpanTextIndex, rectsForMatches, type PrivacyRedactionRect } from './span-rects';
 import { countIncrementalUpdates, imageResourceNames, pageContent } from '../redaction-check/audit';
 import { findCoveredTextRuns } from '../redaction-check/shadow-text';
+import { readOutlineTitles } from '../pdf-outlines';
 
 export const PRIVACY_AUDIT_VERSION = 'privacy-audit/v1';
 
@@ -21,6 +22,8 @@ export interface PrivacyStructureReport {
   embeddedFiles: string[];
   annotations: number;
   formFields: number;
+  /** Titles from the catalog's /Outlines tree: bookmarks survive page edits and can expose removed text. */
+  outlines: string[];
   encrypted: boolean;
 }
 
@@ -148,6 +151,7 @@ function readStructure(doc: PDFDocument): PrivacyStructureReport {
     embeddedFiles: collectEmbeddedFiles(catalog),
     annotations: countAnnotations(doc),
     formFields,
+    outlines: readOutlineTitles(doc),
     encrypted: false,
   };
 }
@@ -183,6 +187,7 @@ export async function auditPrivacy(blob: Blob, fileName = 'document.pdf'): Promi
           embeddedFiles: [],
           annotations: 0,
           formFields: 0,
+          outlines: [],
           encrypted: true,
         },
         coveredText: [],

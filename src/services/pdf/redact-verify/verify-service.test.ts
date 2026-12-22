@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFDocument, PDFHexString, PDFName, StandardFonts } from 'pdf-lib';
 
 import { verifyRedactedPdf, buildCertificate, shouldRunRedactVerify } from './verify-service';
 import type { RedactCheck } from './redact-verify-types';
@@ -15,6 +15,26 @@ async function createPdfWithText(text: string): Promise<Uint8Array> {
   const stable = new Uint8Array(bytes.byteLength);
   stable.set(bytes);
   return stable;
+}
+
+
+async function createPdfWithOutline(title: string): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.addPage([612, 792]);
+  const outlinesRef = doc.context.nextRef();
+  const itemRef = doc.context.nextRef();
+  doc.context.assign(outlinesRef, doc.context.obj({
+    Type: PDFName.of('Outlines'),
+    First: itemRef,
+    Last: itemRef,
+    Count: 1,
+  }));
+  doc.context.assign(itemRef, doc.context.obj({
+    Title: PDFHexString.fromText(title),
+    Parent: outlinesRef,
+  }));
+  doc.catalog.set(PDFName.of('Outlines'), outlinesRef);
+  return doc.save();
 }
 
 test('shouldRunRedactVerify skips linked backgrounds but verifies real covers', () => {
@@ -267,4 +287,23 @@ test('checkMetadataXmp: passes for clean pdf with only Producer', async () => {
   const metaCheck = result.checks.find((c) => c.id === 'metadata_xmp');
   assert.ok(metaCheck, 'metadata_xmp check must be present');
   assert.equal(metaCheck?.result, 'pass', 'should pass for clean pdf with only Producer in Info dict');
+});
+
+test('verifyRedactedPdf — bookmark title carrying redacted text fails metadata_xmp', async () => {
+  const sourceBytes = await createPdfWithText('Schedule A');
+  const outputBytes = await createPdfWithOutline('Schedule A');
+
+  const rectElement: WorkerStudioRectEditElement = {
+    id: 'r1',
+    type: 'rect',
+    x: 0.05, y: 0.1, w: 0.4, h: 0.15,
+    fill: '#ffffff', stroke: 'transparent',
+    strokeWidth: 0, opacity: 1,
+  };
+
+  const result = await verifyRedactedPdf(sourceBytes, outputBytes, [rectElement], 'test');
+  const metadata = result.checks.find((c) => c.id === 'metadata_xmp');
+  assert.ok(metadata);
+  assert.equal(metadata.result, 'fail');
+  assert.match(metadata.message ?? '', /Bookmark title/);
 });

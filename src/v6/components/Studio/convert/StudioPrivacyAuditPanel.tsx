@@ -61,6 +61,14 @@ function structureRows(report: PrivacyAuditReport): Array<{ label: string; value
   if (structure.formFields > 0) {
     rows.push({ label: 'Form fields', value: `${structure.formFields} with values`, warn: true });
   }
+  if (structure.outlines.length > 0) {
+    const sample = structure.outlines.slice(0, 3).map(shortened).join(', ');
+    rows.push({
+      label: 'Bookmarks',
+      value: `${structure.outlines.length} title(s): ${sample}${structure.outlines.length > 3 ? '…' : ''}`,
+      warn: true,
+    });
+  }
   if (report.revisions > 1) {
     rows.push({
       label: 'Revisions',

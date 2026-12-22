@@ -74,6 +74,9 @@ export default function PrivacyCheckConfig({ inputFiles, onBack }: PrivacyCheckC
           : null,
         report.structure.annotations > 0 ? `${report.structure.annotations} annotations` : null,
         report.structure.formFields > 0 ? `${report.structure.formFields} form fields` : null,
+        report.structure.outlines.length > 0
+          ? `Bookmarks: ${report.structure.outlines.length} (${report.structure.outlines.slice(0, 3).join(', ')}${report.structure.outlines.length > 3 ? '…' : ''})`
+          : null,
         report.scannedPages.length > 0
           ? `Pages without a text layer (not checked): ${report.scannedPages.join(', ')}`
           : null,
@@ -129,7 +132,7 @@ export default function PrivacyCheckConfig({ inputFiles, onBack }: PrivacyCheckC
           <div className="privacy-check-section">
             <h4>Hidden structure</h4>
             {structureFacts.length === 0 ? (
-              <p className="privacy-check-note">No author metadata, scripts, attachments or annotations.</p>
+              <p className="privacy-check-note">No author metadata, scripts, attachments, annotations or bookmarks.</p>
             ) : (
               <ul className="privacy-check-facts">
                 {structureFacts.map((fact) => (

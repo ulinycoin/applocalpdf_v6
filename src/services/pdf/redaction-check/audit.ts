@@ -133,7 +133,8 @@ export async function checkRedaction(
     || structure.javascript
     || structure.embeddedFiles.length > 0
     || structure.annotations > 0
-    || structure.formFields > 0;
+    || structure.formFields > 0
+    || structure.outlines.length > 0;
 
   const counts = {
     fill: findings.filter((finding) => finding.kind === 'fill').length,

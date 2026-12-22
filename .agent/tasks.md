@@ -1,6 +1,58 @@
 # Active Tasks
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
+
+## Сессия 2026-12-22 (57) — Текст под плашкой в /Root/Outlines (кейс SPARK 21.12)
+
+Владелец: текст «удалён» плашкой/чисткой, но читается через `/Root/Outlines` (закладки); в
+`src/plugins/privacy-audit` проверки Outlines не было.
+
+Причина:
+- `auditPrivacy` читал page text/coveredText, metadata/XMP, JS, вложения, аннотации и формы, но не
+  каталоговое дерево `/Root/Outlines`; в `PrivacyStructureReport` не было поля закладок.
+- `sanitizePrivacyBytes` (`stripStructure`) удалял metadata/XMP/JS/вложения/Annots/AcroForm, но не
+  трогал `/Outlines`; заголовки закладок оставались и в каталоге, и в объектах файла.
+- `checkRedaction` считал hiddenStructure без закладок; `verifyRedactedPdf` (whiteout) проверял
+  metadata/XMP, но не декодированные названия закладок.
+- UI Privacy Check и страница /features/check-redacted-pdf не упоминали закладки.
+
+Исправлено:
+- Новый `src/services/pdf/pdf-outlines.ts`: `readOutlineTitles(doc)` обходит вложенное дерево
+  `/Outlines` (`First`/`Next`) и декодирует `PDFString`/`PDFHexString`; `removeOutlines(doc)`
+  удаляет каталоговую ссылку и все indirect-объекты дерева из контекста (иначе unreachable-объекты
+  могли остаться в raw bytes), возвращает число удалённых закладок.
+- `privacy-audit/audit.ts`: `PrivacyStructureReport.outlines: string[]`; audit заполняет его
+  (и пустой массив для encrypted stub).
+- `privacy-audit/sanitize.ts`: `stripStructure` вызывает `removeOutlines`, в результате
+  `structure.outlines` — число удалённых; объекты закладок удаляются до page-edit pass.
+- `plugins/privacy-audit/logic/index.ts`: residual с закладками → ошибка очистки;
+  `metadataLeaks` учитывает `structure.outlines`; сертификат не выдаётся, если закладки остались.
+- `redaction-check/audit.ts`: `hiddenStructure` включает `structure.outlines`.
+- `redact-verify/verify-service.ts`: `checkMetadataXmp` получает redactedStrings и падает, если
+  название закладки содержит redacted-строку (case-insensitive substring).
+- UI: `plugins/privacy-audit/ui/index.tsx` и `StudioPrivacyAuditPanel.tsx` показывают Bookmarks
+  (число и до 3 названий); подпись проверки metadata_xmp → «Metadata / XMP / bookmarks».
+- `website/src/data/features/check-redacted-pdf.ts`: в capabilities/section/FAQ добавлены bookmark
+  titles; `website/src/data/changelog.ts`: запись 2026-12-22; `lastmod.json`: `/changelog`,
+  `/features/check-redacted-pdf` → 2026-12-22.
+
+Тесты:
+- `pdf-outlines.test.ts` — вложенные закладки читаются и удаляются (3 шт.).
+- `privacy-audit/audit.test.ts` — audit видит Title закладки.
+- `privacy-audit/sanitize.test.ts` — sanitize удаляет закладки, raw bytes не содержат title;
+  SPARK-сценарий: покрытая строка + закладка с тем же текстом → covered 1/outline 1, после чистки
+  0/0 и raw leak нет.
+- `redaction-check/audit.test.ts` — закладка без covered page text даёт verdict hidden-structure.
+- `redact-verify/verify-service.test.ts` — закладка с redacted-строкой валит metadata_xmp.
+
+Проверено: `npm test` 662/662; `npm run build` exit 0; `audit:workerization:strict` 0;
+`build:web` 92 страницы; `audit:seo` passed; eslint по изменённым файлам 0 ошибок (общий `npm run
+lint` падает на существующих 65 ошибках в cli/ и др. — не связано с задачей). E2E-проверка на
+реальном PDF с outline, созданном MuPDF: before outlines ['Confidential salary line'], after
+sanitize outlines [] и rawLeak []; catalog Outlines отсутствует.
+
+Локально, НЕ закоммичено и НЕ запушено (нужен OK владельца). В истории также остаётся неотправленный
+локальный коммит W17 (`e2ea99e`, демо edit-text).
 
 ## Сессия 2026-12-21 (56) — Новый edit-text ролик на /features/edit-pdf (W17)
 
