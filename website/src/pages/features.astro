@@ -35,6 +35,15 @@ const schema = [
       name: t.title,
       url: `https://localpdf.online/features/${t.slug}`,
     })),
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: tools.map((t, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: t.title,
+        url: `https://localpdf.online/features/${t.slug}`,
+      })),
+    },
   },
 ];
 ---

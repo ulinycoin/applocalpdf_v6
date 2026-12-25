@@ -31,6 +31,15 @@ const schema = [
       headline: `LocalPDF vs ${c.name}`,
       url: `https://localpdf.online/compare/${c.slug}`,
     })),
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: comparisons.map((c, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: `LocalPDF vs ${c.name}`,
+        url: `https://localpdf.online/compare/${c.slug}`,
+      })),
+    },
   },
 ];
 ---

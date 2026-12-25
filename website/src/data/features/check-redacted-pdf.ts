@@ -10,7 +10,7 @@ export const check_redacted_pdf: FeaturePageData = {
   title: 'Check a Redacted PDF — Is the Hidden Text Really Gone?',
   metaTitle: 'Check If a PDF Is Really Redacted — Free Local Test | LocalPDF',
   metaDescription:
-    'Someone sent you a PDF with black boxes. Check whether the text under them still copies, and clean the file before you pass it on. Runs in your browser, no upload.',
+    'Someone sent you a PDF with black boxes. Check whether the text under them still copies, and clean it before you pass it on. Runs in your browser, no upload.',
   canvasTool: null,
   appTool: 'privacy-audit',
   intro:

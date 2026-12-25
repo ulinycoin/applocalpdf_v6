@@ -10,7 +10,7 @@ export const compress_pdf_to_1_mb: FeaturePageData = {
   title: 'Compress PDF to 1 MB — Without Uploading It',
   metaTitle: 'Compress PDF to 1 MB — Free, Local, No Upload | LocalPDF',
   metaDescription:
-    'Compress a PDF under 1 MB in your browser. The 1 MB preset keeps scans detailed while fitting email and portal limits; if 1 MB cannot be reached, the panel says so.',
+    'Compress a PDF under 1 MB in your browser. The 1 MB preset keeps scans detailed while fitting email and portal limits; it says if the target is missed.',
   intro:
     'A 1 MB attachment limit is common in email and on university and HR portals. That much room usually keeps a scan detailed. Pick the 1 MB preset and compress the file right in the browser.',
   canvasTool: FEATURE_PAGE_CANVAS_TOOLS['compress-pdf-to-1-mb'],

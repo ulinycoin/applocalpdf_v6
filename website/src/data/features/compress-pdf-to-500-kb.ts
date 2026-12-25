@@ -10,7 +10,7 @@ export const compress_pdf_to_500_kb: FeaturePageData = {
   title: 'Compress PDF to 500 KB — Local, No Upload',
   metaTitle: 'Compress PDF to 500 KB — No Upload, Free in Browser | LocalPDF',
   metaDescription:
-    'Compress a PDF to 500 KB in your browser. 500 KB is enough for readable scans and multi-page text; the panel lowers quality step by step and says if the target was not reached.',
+    'Compress a PDF to 500 KB in your browser. Enough for readable scans and multi-page text; quality drops step by step and the panel says if the target is missed.',
   intro:
     '500 KB is the cap many banks, insurers and job portals put on attachments. It is small enough to be rejected at the end of a form, yet generous enough to keep a text PDF or a modest scan readable. Set the target and compress locally.',
   canvasTool: FEATURE_PAGE_CANVAS_TOOLS['compress-pdf-to-500-kb'],

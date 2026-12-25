@@ -14,7 +14,7 @@ export const redact_pdf: FeaturePageData = {
     slug: 'redact-pdf',
     title: 'Redact a PDF Locally — Delete the Text, Then Prove It',
     metaTitle: 'Redact PDF Locally — Verified Deletion, No Upload | LocalPDF',
-    metaDescription: 'Black out confidential text in your browser and actually delete it from the file, not just cover it. Every export is checked, and a passing page comes with a certificate. Nothing is uploaded.',
+    metaDescription: 'Black out confidential text in your browser and actually delete it from the file, not just cover it. Every export is verified, and nothing is uploaded.',
     intro: 'Redaction is the one PDF job where a black rectangle is not the result — the text underneath has to be gone. LocalPDF deletes it in your browser and shows you the check before you download.',
     canvasTool: FEATURE_PAGE_CANVAS_TOOLS['redact-pdf'],
     eyebrow: 'Redact PDF',
