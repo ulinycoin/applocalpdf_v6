@@ -49,6 +49,15 @@ Last updated: 2026-12-29
 Дальше: продвижение — Промо (YouTube Short + описание), Расширение (листинг Chrome Web Store:
 название/описание/скриншоты, ссылка на `/chrome-extension` после деплоя), без публикации без OK владельца.
 
+Промежуточно 2026-12-29 (W21, Расширение): листинг CWS сверен — live title `LocalPDF - Private PDF Companion`,
+summary `Privacy-first PDF tools directly in your browser.` (без ключевых слов), 5 скриншотов и видео
+совпадают с `promo-v3/`; подготовлены title `LocalPDF - PDF Tools: Compress, Sign, OCR`, summary
+`Compress, sign, edit and OCR PDFs in Chrome — no uploads. Private PDF tools that run in your browser.`,
+description 1532 симв. и чек-лист дашборда (`localpdf-extension/promo-v3/listing.md`); в репо расширения
+коммит `65b4da9` (manifest name/description/homepage_url → `/chrome-extension`, version 3.0.1, zip 85 361 байт),
+не запушен и не опубликован. Владельцу: сначала деплой V6 `2031a93`, затем загрузка zip 3.0.1 и вставка
+description, Privacy practices, проверить промо-плитки. Журнал — коммит `d0fdbc2`.
+
 ## Сессия 2026-12-29 (59) — /localpdf: 4 клона и синхронизация LLM-файлов
 
 Владелец: обновить `/localpdf` — таблица доменов от 2026-08-01, нет четырёх новых клонов
