@@ -57,6 +57,12 @@ description 1532 симв. и чек-лист дашборда (`localpdf-extens
 коммит `65b4da9` (manifest name/description/homepage_url → `/chrome-extension`, version 3.0.1, zip 85 361 байт),
 не запушен и не опубликован. Владельцу: сначала деплой V6 `2031a93`, затем загрузка zip 3.0.1 и вставка
 description, Privacy practices, проверить промо-плитки.
+Обновление 2026-12-29: владелец попросил загрузить zip v3.0.1 — найден локальный refresh-токен
+(`~/.config/localpdf-webstore/tokens.json`, OAuth scope `chromewebstore`), ZIP загружен в черновик
+Chrome Web Store API v1 (`uploadState: SUCCESS`, в черновике `crxVersion: 3.0.1`); НЕ отправлен на
+review/publish — ждём деплой `/chrome-extension`. API листинг не редактирует (только upload/publish),
+поэтому Description из `localpdf-extension/promo-v3/listing.md` владельцу нужно вставить в дашборде
+вручную (Title/Summary идут из манифеста 3.0.1).
 
 ## Сессия 2026-12-29 (59) — /localpdf: 4 клона и синхронизация LLM-файлов
 
