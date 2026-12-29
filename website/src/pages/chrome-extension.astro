@@ -1,0 +1,344 @@
+---
+import MarketingLayout from '../layouts/MarketingLayout.astro';
+import { getAppUrl } from '../utils/app-url';
+import { LOCAL_PROCESSING_BOUNDARY } from '../data/privacy-claims';
+import { FREE_DAILY_FILE_LIMIT } from '../../../src/app/platform/daily-file-quota';
+import { PRO_LIFETIME_PRICE_LABEL } from '../../../src/app/platform/checkout-offers';
+import {
+  CHROME_EXTENSION_NAME,
+  CHROME_EXTENSION_REPO,
+  CHROME_EXTENSION_UPDATED,
+  CHROME_EXTENSION_URL,
+  CHROME_EXTENSION_VERSION,
+} from '../data/chrome-extension';
+
+const title = 'LocalPDF Chrome Extension — Private PDF Companion';
+const description =
+  'The official LocalPDF Chrome extension puts a PDF button on Chrome, a side panel of tools, and one-click handoff to LocalPDF Studio. Free, from the Chrome Web Store.';
+const canonical = 'https://localpdf.online/chrome-extension';
+const image = 'https://localpdf.online/logos/localpdf-social-1200x630.png';
+const appUrl = getAppUrl();
+
+const features = [
+  {
+    title: 'A LocalPDF button on PDF pages',
+    body: 'Open a PDF link in Chrome and a LocalPDF button appears on the page. One click opens Compress, Sign, Add text, Whiteout, OCR, or the Studio itself.',
+  },
+  {
+    title: 'A side panel for the current file',
+    body: 'The panel shows the PDF in the active tab — or lets you pick one — with Compress, Sign, Add text and Whiteout first. OCR, Protect, Watermark, Annotate, PDF info and Privacy check are one click further, in Studio. The toolbar popup opens the panel or Studio directly.',
+  },
+  {
+    title: 'One-click handoff to Studio',
+    body: 'Picking a tool opens localpdf.online/app/studio with that tool active and the current PDF attached. The file is read in the browser and passed to the Studio tab locally; local PDFs work once you allow file URL access for the extension.',
+  },
+  {
+    title: 'Right-click on any PDF link',
+    body: 'Open in LocalPDF on a PDF link sends that file to the Studio without opening it in a tab first.',
+  },
+];
+
+const steps = [
+  {
+    title: '1. Add it from the Chrome Web Store',
+    body: 'Install LocalPDF - Private PDF Companion, then pin it from the puzzle-piece menu so the icon stays in the toolbar.',
+  },
+  {
+    title: '2. Open a PDF or choose one',
+    body: 'Open any PDF in Chrome, right-click a PDF link, or pick a file in the side panel. Local files need “Allow access to file URLs” enabled in chrome://extensions.',
+  },
+  {
+    title: '3. Pick a tool and export',
+    body: 'Choose a tool from the button or the side panel. Studio opens in a new tab with the PDF attached; work on it there and download the result as usual.',
+  },
+];
+
+const permissions = [
+  { name: 'PDF pages', detail: 'Reads the URL of the active tab so the LocalPDF button appears on PDF pages; asks for access to http/https PDF URLs only.' },
+  { name: 'localpdf.online', detail: 'Hands the current PDF to Studio and attaches it when the Studio tab opens.' },
+  { name: 'sidePanel', detail: 'Draws the side panel itself.' },
+  { name: 'activeTab', detail: 'Knows which PDF is in the current tab so the panel can show its name and offer tools.' },
+  { name: 'contextMenus', detail: 'Adds the “Open in LocalPDF” item to the right-click menu on PDF links.' },
+  { name: 'storage', detail: 'Remembers where you moved the floating LocalPDF button on a PDF page.' },
+  { name: 'offscreen', detail: 'Stages a local PDF you chose until Studio is ready to take it.' },
+  { name: 'file access', detail: 'Optional, off by default: “Allow access to file URLs” lets the extension see PDFs stored on your computer.' },
+];
+
+const faqs = [
+  {
+    q: 'Is this the official LocalPDF Chrome extension?',
+    a: `Yes. ${CHROME_EXTENSION_NAME} is the one Chrome extension published by LocalPDF.online. It is listed in the Chrome Web Store under the same developer and links back to localpdf.online. Browser extensions named “LocalPDF Studio” or “Local PDF Studio” are third-party products and are not published or operated by LocalPDF.online.`,
+  },
+  {
+    q: 'Is the extension free?',
+    a: `Yes. The extension itself is free, and working on files in Studio is free. Downloading finished files from Studio follows the free plan of ${FREE_DAILY_FILE_LIMIT} downloads a day; Pro is $${PRO_LIFETIME_PRICE_LABEL} once, with no subscription.`,
+  },
+  {
+    q: 'Does the extension upload my PDF?',
+    a: `${LOCAL_PROCESSING_BOUNDARY} The extension only reads the PDF you are on and passes it to the LocalPDF Studio tab in the same browser.`,
+  },
+  {
+    q: 'Does it work with PDFs on my computer?',
+    a: 'Yes, after one switch. Open chrome://extensions, select LocalPDF, open Details and enable “Allow access to file URLs”. Until you do, the button only appears on PDFs you opened from a website.',
+  },
+  {
+    q: 'Does it work in Firefox or Safari?',
+    a: `No. The extension is built for Chrome 116 or newer (Manifest V3). There is no Firefox or Safari build from LocalPDF.online. The web app at localpdf.online/app itself works in Chrome, Firefox, Safari and Edge.`,
+  },
+  {
+    q: 'How is it different from other PDF extensions?',
+    a: 'It hands the file to a full canvas workspace — page editing, OCR, merging, compression, signing and Privacy check — instead of a one-shot popup. The PDF never travels through a server for that handoff, and there is exactly one official listing to install from.',
+  },
+];
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: CHROME_EXTENSION_NAME,
+    alternateName: 'LocalPDF Chrome Extension',
+    applicationCategory: 'BrowserApplication',
+    operatingSystem: 'Chrome 116+',
+    softwareVersion: CHROME_EXTENSION_VERSION,
+    dateModified: CHROME_EXTENSION_UPDATED,
+    description,
+    url: canonical,
+    installUrl: CHROME_EXTENSION_URL,
+    downloadUrl: CHROME_EXTENSION_URL,
+    codeRepository: CHROME_EXTENSION_REPO,
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    publisher: { '@id': 'https://localpdf.online/#organization' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
+];
+---
+
+<MarketingLayout title={title} description={description} canonical={canonical} image={image} schema={schema}>
+  <div class="page-shell hero-shell">
+    <section class="section hero">
+      <span class="eyebrow">Official Chrome extension</span>
+      <h1>LocalPDF in your Chrome toolbar</h1>
+      <p class="section-intro">
+        <strong>{CHROME_EXTENSION_NAME}</strong> is the one official Chrome extension from
+        LocalPDF.online. It puts a LocalPDF button on the PDFs you open in Chrome, opens a side
+        panel of tools, and hands the current file straight to the LocalPDF Studio tab in the same
+        browser.
+      </p>
+      <div class="cta-row">
+        <a
+          class="btn-primary"
+          href={CHROME_EXTENSION_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-extension-action="install"
+        >Add to Chrome — free</a>
+        <a class="btn-secondary" href="#how-it-works">How it works</a>
+      </div>
+      <div class="hero-trust">
+        <span class="tag">Official by LocalPDF.online</span>
+        <span class="tag">Chrome 116+ · Manifest V3</span>
+        <span class="tag">Version {CHROME_EXTENSION_VERSION} · updated {CHROME_EXTENSION_UPDATED}</span>
+      </div>
+    </section>
+
+    <section class="section" id="what-it-does">
+      <h2 class="section-title">What the extension does</h2>
+      <p class="section-intro">
+        The extension is the shortcut; the work happens in LocalPDF Studio, the same canvas
+        workspace at localpdf.online/app.
+      </p>
+      <div class="faq-grid">
+        {features.map((feature) => (
+          <div class="faq-card">
+            <h3>{feature.title}</h3>
+            <p>{feature.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="section" id="how-it-works">
+      <h2 class="section-title">How it works</h2>
+      <div class="faq-grid">
+        {steps.map((step) => (
+          <div class="faq-card">
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">What the extension is not</h2>
+      <div class="faq-grid">
+        <div class="faq-card">
+          <h3>Not a separate PDF engine</h3>
+          <p>
+            Every tool runs in LocalPDF Studio, the web app in your browser tab. The extension’s job
+            is to find the PDF you are looking at and hand it over.
+          </p>
+        </div>
+        <div class="faq-card">
+          <h3>The Studio plan applies</h3>
+          <p>
+            Working on files is free. Downloading from Studio follows the free plan of
+            {FREE_DAILY_FILE_LIMIT} downloads a day, or Pro at ${PRO_LIFETIME_PRICE_LABEL} once.
+          </p>
+        </div>
+        <div class="faq-card">
+          <h3>Chrome only for now</h3>
+          <p>
+            Manifest V3, Chrome 116 or newer. There is no Firefox or Safari extension from
+            LocalPDF.online.
+          </p>
+        </div>
+        <div class="faq-card">
+          <h3>Local files need one switch</h3>
+          <p>
+            For PDFs stored on your computer, open <code>chrome://extensions</code>, select LocalPDF
+            and enable “Allow access to file URLs”.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">What access the extension asks for</h2>
+      <p class="section-intro">
+        These are the permissions in the public listing — what each one is for:
+      </p>
+      <div class="permission-table" role="table">
+        {permissions.map((permission) => (
+          <div class="permission-row" role="row">
+            <code>{permission.name}</code>
+            <span>{permission.detail}</span>
+          </div>
+        ))}
+      </div>
+      <p class="section-intro">
+        The extension’s source is public: <a href={CHROME_EXTENSION_REPO} rel="noopener">github.com/ulinycoin/localpdf-extension</a>.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>Questions about the Chrome extension</h2>
+      <div class="faq-grid">
+        {faqs.map((faq) => (
+          <div class="faq-card">
+            <h3>{faq.q}</h3>
+            <p>{faq.a}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="section final-cta">
+      <h2 class="section-title">Put LocalPDF on every PDF tab</h2>
+      <p class="section-intro">
+        Install the official Chrome extension, or open the workspace directly — no account needed.
+      </p>
+      <div class="cta-row">
+        <a
+          class="btn-primary"
+          href={CHROME_EXTENSION_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-extension-action="install"
+        >Add to Chrome — free</a>
+        <a class="btn-secondary" href={appUrl}>Open LocalPDF Studio</a>
+      </div>
+      <p class="section-intro">
+        Checking which LocalPDF is real? <a href="/localpdf">See the official site and domain facts →</a>
+      </p>
+    </section>
+  </div>
+</MarketingLayout>
+
+<style>
+  .hero-shell h1 {
+    font-size: clamp(2.4rem, 4.2vw, 4rem);
+    margin-top: 18px;
+    margin-bottom: 18px;
+    max-width: 16ch;
+  }
+  .hero-trust {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .tag {
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: rgba(217, 235, 225, 0.6);
+    border: 1px solid var(--line);
+    font-size: 0.82rem;
+    color: #30414e;
+    font-weight: 600;
+  }
+  .faq-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+    margin-top: 20px;
+  }
+  .faq-card {
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--surface);
+  }
+  .faq-card h3 {
+    font-size: 1.05rem;
+    margin-bottom: 10px;
+  }
+  .faq-card p {
+    font-size: 0.95rem;
+  }
+  .permission-table {
+    display: grid;
+    gap: 2px;
+    margin-top: 18px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .permission-row {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: 14px;
+    align-items: baseline;
+    padding: 12px 16px;
+    background: var(--surface);
+    font-size: 0.92rem;
+  }
+  .permission-row + .permission-row {
+    border-top: 1px solid var(--line);
+  }
+  .permission-row code {
+    font-weight: 600;
+  }
+  .final-cta {
+    text-align: center;
+    padding-bottom: 40px;
+  }
+  .final-cta .cta-row {
+    justify-content: center;
+  }
+  @media (max-width: 760px) {
+    .permission-row {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+  }
+</style>

@@ -87,6 +87,10 @@
   "/pdf-mcp-server": [
     "src/pages/pdf-mcp-server.astro"
   ],
+  "/chrome-extension": [
+    "src/pages/chrome-extension.astro",
+    "src/data/chrome-extension.ts"
+  ],
   "/ja": [
     "src/pages/ja.astro",
     "src/data/featurePages.ts"

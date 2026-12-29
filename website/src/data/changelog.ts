@@ -14,6 +14,21 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-29',
+    title: 'Official LocalPDF Chrome extension now has its own page',
+    summary:
+      'The site now names the one Chrome extension published by LocalPDF.online — “LocalPDF - Private PDF Companion” — and explains what it does, what access it asks for, and where it hands your file.',
+    items: [
+      'New /chrome-extension page: the PDF button in Chrome, the side panel of tools, one-click handoff to LocalPDF Studio, and the permissions the listing requests.',
+      'The homepage, the official LocalPDF page, the footer and the AI-readable site notes now state the official extension name instead of saying no official extension exists.',
+      'Every feature page links to the extension; local PDFs work after enabling “Allow access to file URLs” in Chrome.',
+    ],
+    links: [
+      { label: 'Chrome extension', href: '/chrome-extension' },
+      { label: 'Official LocalPDF page', href: '/localpdf' },
+    ],
+  },
+  {
     date: '2026-12-22',
     title: 'Privacy Check now catches text hidden in PDF bookmarks',
     summary:
