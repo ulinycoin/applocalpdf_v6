@@ -56,7 +56,7 @@ summary `Privacy-first PDF tools directly in your browser.` (без ключев
 description 1532 симв. и чек-лист дашборда (`localpdf-extension/promo-v3/listing.md`); в репо расширения
 коммит `65b4da9` (manifest name/description/homepage_url → `/chrome-extension`, version 3.0.1, zip 85 361 байт),
 не запушен и не опубликован. Владельцу: сначала деплой V6 `2031a93`, затем загрузка zip 3.0.1 и вставка
-description, Privacy practices, проверить промо-плитки. Журнал — коммит `d0fdbc2`.
+description, Privacy practices, проверить промо-плитки.
 
 ## Сессия 2026-12-29 (59) — /localpdf: 4 клона и синхронизация LLM-файлов
 
