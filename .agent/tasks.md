@@ -1,6 +1,113 @@
 # Active Tasks
 
-Last updated: 2026-12-22
+Last updated: 2026-12-29
+
+## Сессия 2026-12-29 (60) — официальное Chrome-расширение: правка FAQ и страница /chrome-extension
+
+Владелец: поправить устаревшее утверждение на сайте, что официального Chrome-расширения нет,
+и усилить продвижение расширения.
+
+Проверено в репозитории и Chrome Web Store:
+- официальное расширение — `LocalPDF - Private PDF Companion`, v3.0.0 (обновлено 2026-12-27),
+  издатель UL-COIN, store id `mjidkeobnlijdjmioniboflmoelmckfl`, сайт `https://localpdf.online/`,
+  репозиторий `https://github.com/ulinycoin/localpdf-extension` (Manifest V3);
+- в Studio уже стоит ссылка «Get Chrome Extension» в конце рейла (`StudioToolRail.tsx:276`);
+- расширение передаёт открытый PDF в Studio через `https://localpdf.online/app/studio?tool=…&lpHandoff=1`.
+
+Изменено:
+- новая страница `website/src/pages/chrome-extension.astro` + `website/src/data/chrome-extension.ts`:
+  title `LocalPDF Chrome Extension — Private PDF Companion`, canonical `/chrome-extension`,
+  секции «What the extension does», «How it works», «What the extension is not» (сторонний
+  `LocalPDF Studio` по-прежнему не наш), права (`activeTab`, `storage`, `contextMenus`,
+  `sidePanel`, `offscreen`, доступ к PDF-URL и `file:///*` с пояснением про `Allow access to file URLs`),
+  6 вопросов FAQ, JSON-LD `SoftwareApplication` + `FAQPage`, одна CTA на Chrome Web Store;
+- `website/src/pages/index.astro`: FAQ теперь называет официальное расширение, обновлены
+  Organization (`sameAs`, описание), новый блок-баннер `#chrome-extension` после демо;
+- `website/src/pages/localpdf.astro`: даты 2026-12-29, снят дисклеймер «браузерного расширения нет»,
+  добавлены CTA, FAQ и описание официального расширения и граница со сторонним `LocalPDF Studio`;
+- `website/public/llm.txt`, `llms.txt`, `localpdf-ai.md`: имя, store id и репозиторий официального
+  расширения, строка-ответ в FAQ, ссылка на `/chrome-extension`;
+- `SiteFooter.astro` и `SiteHeader.astro`: ссылка `Chrome Extension`; `FeaturePageTemplate.astro`:
+  вторичная строка «Start from Chrome: get the official LocalPDF extension →» под CTA;
+- `website/astro.config.mjs`, `website/src/data/route-sources.json`: `/chrome-extension` в sitemap
+  (priority 0.8), lastmod; `website/src/data/changelog.ts`: запись от 2026-12-29; `lastmod.json`
+  и `video-manifest.json` пересобраны через `npm run seo:lastmod` после коммита.
+
+Проверено:
+- `npm run release:check` — exit 0 (включает `npm test`, `npm run build`, `build:all`,
+  `billing:preflight`, `audit:workerization:strict`, `audit:seo`);
+- `npm run build:web` — 93 страницы, exit 0; `npm run audit:seo` — passed, 45 URL, 94 страницы,
+  8 VideoObject на 7 страницах;
+- в собранном `website/dist/chrome-extension.html` — правильные title/canonical, обе схемы,
+  кнопка «Add to Chrome — free», 13 строк прав, FAQ показывают `3 downloads` и `$9.50`;
+  `/chrome-extension` есть в `sitemap-0.xml`, ссылка `/chrome-extension` — на всех 93 страницах
+  (футер); на главной нет старой фразы про отсутствие расширения; store URL отвечает 200.
+
+Коммит `2031a93` — `feat(site): name the official Chrome extension and add its page`
+(сайт, llm-файлы, changelog, lastmod). Журнал — отдельным коммитом.
+Не запушено и не задеплоено — пуш за фаундером.
+Дальше: продвижение — Промо (YouTube Short + описание), Расширение (листинг Chrome Web Store:
+название/описание/скриншоты, ссылка на `/chrome-extension` после деплоя), без публикации без OK владельца.
+
+## Сессия 2026-12-29 (59) — /localpdf: 4 клона и синхронизация LLM-файлов
+
+Владелец: обновить `/localpdf` — таблица доменов от 2026-08-01, нет четырёх новых клонов
+(`uselocalpdf.com`, `localpdf.me`, `localpdf.app`, `local-pdf.com`); привести к тому же виду
+`llm.txt` и `localpdf-ai.md`; страница уже в индексе как «Official Local PDF Editor».
+
+Скан 2026-12-29 (curl, browser UA): все четыре клона активны и отдают PDF-инструменты; `localpdf.tech`
+теперь активный отдельный PDF-сервис (был parked), `localpdf.com` — пустой parked, `localpdf.io` —
+macOS chat-app. Итого в таблице 12 доменов.
+
+Изменено:
+- `website/src/pages/localpdf.astro`: дата скана 2026-12-29; 4 новых клона со статусом
+  `Unrelated clone`; `localpdf.tech` → `Separate project`; легенда, вводный текст, блок
+  «What it is not» и FAQ про клоны/`.tech`; `extensionCheckDate` и старый текст про
+  отсутствие официального расширения не тронуты (там остаётся неточность — Studio ведёт в Chrome Web Store).
+- `website/public/llm.txt`, `website/public/llms.txt`: четыре клона и дата 2026-12-29 в заметке;
+  в `llm.txt` — полная таблица 12 доменов, ключ статусов, FAQ про клон.
+- `website/public/localpdf-ai.md`: дата 2026-12-29, таблица 12 доменов, разделы «What it is not»,
+  FAQ про `.tech` и клоны, футер.
+- `website/src/data/lastmod.json`: `/localpdf` → 2026-12-29.
+
+Проверено:
+- `npm run build:web` — 92 страницы, exit 0; `npm run audit:seo` — passed.
+- Собранные файлы: в `localpdf.html` 12 строк данных (13 `<tr>` с шапкой), 4 `Unrelated clone`,
+  дата 2026-12-29, нет 2026-08-01; все новые домены есть в `llm.txt`/`llms.txt`/`localpdf-ai.md`;
+  в sitemap `/localpdf` lastmod 2026-12-29.
+- `npm run release:check` — exit 0: `npm test` 662/662, `npm run build`, `build:all`,
+  `billing:preflight` (passed, 1 прежнее предупреждение overlap), `audit:workerization:strict`
+  0 замечаний, `audit:seo` passed.
+- `npm run lint` — exit 1: 65 ошибок / 209 предупреждений, прежние в `cli/`, `test/`, `zapier/`;
+  изменённые файлы не затронуты.
+
+Статус: вошло в коммит `2031a93` (сессия 60) вместе с правкой про официальное Chrome-расширение;
+не запушено и не задеплоено.
+
+## Сессия 2026-12-25 (58) — SEO-замечания Ahrefs: title/meta и ItemList
+
+Задача от Chief (чат LocalPDF): сократить 2 длинных title и 8 meta description, добавить
+ItemList schema на `/compare` и `/features`. Без деплоя.
+
+Изменено:
+- title: `shrink-scanned-client-packet-before-sending.mdx` (итог 68 с суффиксом
+  «| LocalPDF Blog»), `pdf-mcp-server.astro` (62).
+- meta description ≤160: `index.astro` (145), `changelog.astro` (155),
+  `compare/localpdf-vs-inkleaf-vs-killerpdf.astro` (151),
+  `data/features/check-redacted-pdf.ts` (157), `compress-pdf-to-1-mb.ts` (151),
+  `compress-pdf-to-500-kb.ts` (159), `redact-pdf.ts` (151), `localpdf.astro` (156).
+- ItemList: `compare.astro` (6 ListItem) и `features.astro` (9) добавлены как `mainEntity`
+  рядом с `hasPart`, по образцу `/changelog`.
+- `lastmod.json`: 12 затронутых маршрутов → 2026-12-25.
+
+Проверено: `npm run build:web` (92 страницы), `npm run audit:seo` passed; длины title/meta по
+собранному HTML — все ≤70/≤160; JSON-LD разбирается, ItemList на месте.
+
+Коммит `5e52719` (только `website/`, без `.agent/tasks.md`), запушен в `origin/main`
+`c970231..5e52719`; Vercel выкатил прод. Живые страницы (fetch с cache-bust):
+`/pdf-mcp-server` title 62, блог 68; meta на 8 страницах 145–159; `/compare` ItemList 6,
+`/features` ItemList 9. Все 12 проверенных URL — 200 OK с новыми значениями.
+`npm run billing:preflight` passed (1 прежнее предупреждение об overlap id).
 
 ## Сессия 2026-12-22 (57) — Текст под плашкой в /Root/Outlines (кейс SPARK 21.12)
 
