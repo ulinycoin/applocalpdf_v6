@@ -64,6 +64,14 @@ review/publish — ждём деплой `/chrome-extension`. API листинг
 поэтому Description из `localpdf-extension/promo-v3/listing.md` владельцу нужно вставить в дашборде
 вручную (Title/Summary идут из манифеста 3.0.1).
 
+Обновление 2026-12-29 10:20: владелец заменил description в дашборде и дал «пуши и отправляй на проверку».
+Запушены V6 `5e52719..06b0638` (сайт, /chrome-extension) и репо расширения `5927814..65b4da9`; прод
+отдаёт `https://localpdf.online/chrome-extension` (200, title `LocalPDF Chrome Extension — Private PDF Companion`),
+страница есть в sitemap, на главной и в `/localpdf` — ссылка на Chrome Web Store. Через Chrome Web Store
+API v1.1 отправлен на review/publish v3.0.1 (`POST .../publish?publishTarget=default` → `status: OK`).
+Открытый хвост: в `website/src/data/chrome-extension.ts` константа версии ещё `3.0.0` (живой стор пока 3.0.0) —
+поднять до `3.0.1` после одобрения ревью.
+
 ## Сессия 2026-12-29 (59) — /localpdf: 4 клона и синхронизация LLM-файлов
 
 Владелец: обновить `/localpdf` — таблица доменов от 2026-08-01, нет четырёх новых клонов
