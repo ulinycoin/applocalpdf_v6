@@ -14,6 +14,21 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2027-01-02',
+    title: 'Fewer clicks from file to finished PDF',
+    summary:
+      'The Studio download button now saves the active workspace in one click, the Merge PDF page merges two picked files right away, and the editor has a Save & close button.',
+    items: [
+      'Download in the Studio header exports the active workspace immediately; rename, share to phone and the redaction certificate are under the adjacent export options button.',
+      'Opening Studio from the Merge PDF page with two PDFs selected merges them into one document without an extra Merge click; three or more files still wait for you to pick.',
+      'While editing, Save & close applies pending changes and returns to the canvas in one step instead of Save followed by Back to canvas.',
+    ],
+    links: [
+      { label: 'Merge PDF', href: '/features/merge-pdf' },
+      { label: 'Edit PDF', href: '/features/edit-pdf' },
+    ],
+  },
+  {
     date: '2026-12-29',
     title: 'Official LocalPDF Chrome extension now has its own page',
     summary:

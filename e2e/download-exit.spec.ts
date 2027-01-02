@@ -194,9 +194,7 @@ test.describe('post-export offer', () => {
       await expect(page.getByRole('button', { name: 'Download' })).toBeEnabled({ timeout: 60_000 });
 
       const downloadButton = page.getByRole('button', { name: 'Download' });
-      await downloadButton.click();
-      await expect(page.locator('.studio-download-modal-input')).toBeVisible({ timeout: 10_000 });
-      await page.getByTestId('studio-download-submit').click();
+      await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
 
       const banner = page.getByTestId('studio-export-offer');
       await expect(banner).toBeVisible({ timeout: 30_000 });
@@ -206,9 +204,7 @@ test.describe('post-export offer', () => {
       // A second export in the same session must not re-show it (the qualified impression is spent once).
       await page.getByTestId('studio-export-offer-continue').click();
       await expect(banner).toBeHidden();
-      await downloadButton.click();
-      await expect(page.locator('.studio-download-modal-input')).toBeVisible({ timeout: 10_000 });
-      await page.getByTestId('studio-download-submit').click();
+      await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
       await expect(banner).toBeHidden({ timeout: 10_000 });
     } finally {
       removeFile(first);
@@ -225,9 +221,13 @@ test.describe('post-export offer', () => {
       await page.locator('input[type="file"]').first().setInputFiles(only);
       await expect.poll(async () => await workspaceCount(page), { timeout: 90_000 }).toBe(1);
       await expect(page.getByRole('button', { name: 'Download' })).toBeEnabled({ timeout: 60_000 });
-      await page.getByRole('button', { name: 'Download' }).click();
+
+      // Rename and share still live in the export options dialog.
+      await page.getByRole('button', { name: 'Export options' }).click();
       await expect(page.locator('.studio-download-modal-input')).toBeVisible({ timeout: 10_000 });
-      await page.getByTestId('studio-download-submit').click();
+      await page.getByRole('button', { name: 'Cancel' }).click();
+
+      await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]);
 
       // The export itself is reported, the offer is not.
       await expect(page.getByTestId('studio-export-offer')).toBeHidden({ timeout: 15_000 });

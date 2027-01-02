@@ -296,6 +296,20 @@ export function StudioTopNav({ telemetryEnabled, onToggleTelemetry, telemetryOpe
     setIsDownloadModalOpen(true);
   };
 
+  // One click must deliver the active workspace with its current name. Rename, share and the
+  // redaction certificate stay in the export dialog behind the options button. A redaction
+  // verification result still opens that dialog: its warning and certificate must not be skipped.
+  const handleQuickDownload = (): void => {
+    if (!activeDocument || activeDocument.pages.length === 0) {
+      return;
+    }
+    if (activeDocument.lastRedactVerify) {
+      handleDownload();
+      return;
+    }
+    void handleConfirmDownload(activeDocument.name);
+  };
+
   const handleShareToPhone = async (
     filename: string,
     onProgress: (msg: string) => void
@@ -412,7 +426,10 @@ export function StudioTopNav({ telemetryEnabled, onToggleTelemetry, telemetryOpe
     }
 
     const fileName = filename.trim() || targetDocument.name;
-    const safeName = fileName.replace(/[<>:"/\\|?*]/g, '_').slice(0, 64) || 'Workspace';
+    // The download always writes a .pdf: strip one the caller already included so a workspace
+    // called "invoice.pdf" does not come out as "invoice.pdf.pdf".
+    const baseName = fileName.replace(/\.pdf$/i, '');
+    const safeName = baseName.replace(/[<>:"/\\|?*]/g, '_').slice(0, 64) || 'Workspace';
 
     const exitContext = {
       telemetry: runtime.telemetry,
@@ -532,12 +549,22 @@ export function StudioTopNav({ telemetryEnabled, onToggleTelemetry, telemetryOpe
         <button
           type="button"
           className="studio-nav-btn"
-          onClick={handleDownload}
+          onClick={handleQuickDownload}
           disabled={!hasActivePages}
           title={!hasActivePages ? 'No pages in active workspace' : 'Download active workspace'}
         >
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span className="studio-nav-btn-label">Download</span>
+        </button>
+        <button
+          type="button"
+          className="studio-nav-btn studio-nav-btn-options"
+          onClick={handleDownload}
+          disabled={!hasActivePages}
+          aria-label="Export options"
+          title="Rename, share, or download a redaction certificate"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
         </button>
         {localProAvailable && (
           <button

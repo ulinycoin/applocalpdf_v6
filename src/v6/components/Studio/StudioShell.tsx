@@ -524,6 +524,9 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
     // re-render can re-enter the effect and run the tool several times (which burned three free
     // daily runs at once before this guard).
     const pendingCanvasToolRef = useRef<string | null>(null);
+    // Merge can only run once the whole batch has landed: a two-file merge page must not fire
+    // while the second file is still being read.
+    const isImportingRef = useRef(false);
     const [hasPendingCanvasTool] = useState(() => {
         if (typeof window === 'undefined') {
             return false;
@@ -531,7 +534,7 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
         const requested = new URLSearchParams(window.location.search).get('tool');
         // Privacy Check is a rail utility, not a canvas tool, but the redacted-file checker page
         // links straight into it with ?tool=privacy-audit.
-        if (!requested || !(isCanvasTool(requested) || requested === 'privacy-audit')) {
+        if (!requested || !(isCanvasTool(requested) || requested === 'privacy-audit' || requested === 'merge-pdf')) {
             return false;
         }
         pendingCanvasToolRef.current = requested;
@@ -718,23 +721,6 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
     const handleHistoryToggle = useCallback(() => {
         setHistoryOpen(!isHistoryOpen);
     }, [isHistoryOpen, setHistoryOpen]);
-
-    /**
-     * Marketing pages link to /studio?tool=<id> so a visitor from search lands in the canvas with
-     * the tool of that page armed. The tool can only run on a document, so it opens as soon as the
-     * upload lands, and the canvas stays behind it ("Back to Canvas").
-     */
-    useEffect(() => {
-        const tool = pendingCanvasToolRef.current;
-        if (!tool || !hasPendingCanvasTool || !hasFiles) {
-            return;
-        }
-        if (!documents.some((doc) => doc.pages.length > 0)) {
-            return;
-        }
-        pendingCanvasToolRef.current = null;
-        handleToolClick(tool);
-    }, [documents, handleToolClick, hasFiles, hasPendingCanvasTool]);
 
     const handleNewSpace = useCallback(() => {
         const maxY = documents.reduce((acc, doc) => Math.max(acc, doc.y + 120), 80);
@@ -987,6 +973,7 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
         if (files.length === 0) {
             return;
         }
+        isImportingRef.current = true;
         if (fromDrop) {
             onFilesDropped?.(files);
         }
@@ -1156,6 +1143,7 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
             }
         } finally {
             resumeTileRendering();
+            isImportingRef.current = false;
         }
 
         const positionedDocs = committedDocs;
@@ -1182,7 +1170,23 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
             fitToDocuments([...documents, ...positionedDocs]);
             void createCheckpoint(runtime.vfs, 'upload', `Uploaded ${positionedDocs.length} ${positionedDocs.length === 1 ? 'file' : 'files'}`);
         }
-    }, [addDocument, appendPages, canvasDimensions.width, createCheckpoint, documents, fitToDocuments, layoutGridColumns, notifyStudioError, onFilesDropped, protectedPdfPrompt.ask, runtime.telemetry, runtime.vfs]);
+
+        // Do the merge here, synchronously after the batch, instead of waiting for the effect:
+        // the last `await` of the import can flush the effect while the ref still marks the
+        // batch as in flight, and no later state change would retrigger it.
+        if (pendingCanvasToolRef.current === 'merge-pdf') {
+            const usable = [...documents, ...positionedDocs].filter((doc) => doc.pages.length > 0);
+            pendingCanvasToolRef.current = null;
+            if (usable.length === 2) {
+                mergePagesIntoWorkspace(runtime, {
+                    sourceDocId: usable[1].id,
+                    targetDocId: usable[0].id,
+                    selection: [],
+                    method: 'button',
+                });
+            }
+        }
+    }, [addDocument, appendPages, canvasDimensions.width, createCheckpoint, documents, fitToDocuments, layoutGridColumns, notifyStudioError, onFilesDropped, protectedPdfPrompt.ask, runtime, runtime.telemetry, runtime.vfs]);
 
     const handleDrop = useCallback(async (e: React.DragEvent) => {
         e.preventDefault();
@@ -1290,6 +1294,40 @@ export function StudioShell({ onFilesDropped }: StudioShellProps) {
         }
         mergePagesIntoWorkspace(runtime, { sourceDocId, targetDocId, selection, method: 'button' });
     }, [activeDocumentId, documents, runtime, selection]);
+
+    useEffect(() => {
+        const tool = pendingCanvasToolRef.current;
+        if (!tool || !hasPendingCanvasTool || !hasFiles) {
+            return;
+        }
+        // Wait for the whole upload batch: arming a merge after the first of two files would
+        // merge half of the selection and leave the other file behind.
+        if (isImportingRef.current) {
+            return;
+        }
+        if (!documents.some((doc) => doc.pages.length > 0)) {
+            return;
+        }
+        if (tool === 'merge-pdf') {
+            pendingCanvasToolRef.current = null;
+            const usable = documents.filter((doc) => doc.pages.length > 0);
+            // Auto-merge only the page's exact case: two PDFs picked together become one document.
+            // With more files the picker stays the user's choice. The first picked file keeps its
+            // name and receives the second file's pages, so the merged order matches the selection.
+            if (usable.length === 2) {
+                mergePagesIntoWorkspace(runtime, {
+                    sourceDocId: usable[1].id,
+                    targetDocId: usable[0].id,
+                    selection: [],
+                    method: 'button',
+                });
+            }
+            return;
+        }
+        pendingCanvasToolRef.current = null;
+        handleToolClick(tool);
+    }, [documents, handleToolClick, hasFiles, hasPendingCanvasTool, runtime]);
+
 
     const handleSplitPages = useCallback(() => {
         const sourceDocId = activeDocumentId;

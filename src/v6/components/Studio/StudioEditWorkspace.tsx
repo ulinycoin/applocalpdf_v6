@@ -314,6 +314,30 @@ export function StudioEditWorkspace({ onClose }: StudioEditWorkspaceProps = {}) 
         void ctrl.applyChanges();
     }, [commitPendingAnnotatePenIfNeeded, commitPendingSignIfNeeded, ctrl.applyChanges]);
 
+    const closeEditor = useCallback(() => {
+        ctrl.clearEditSession();
+        if (onClose) {
+            onClose();
+        } else {
+            ctrl.navigate('/studio');
+        }
+    }, [ctrl, onClose]);
+
+    // One button for the common end of an edit: apply what is pending and return to the canvas,
+    // instead of Save plus a separate Back click. Save itself still keeps the editor open for
+    // another change on the same page.
+    const handleSaveAndClose = useCallback(async () => {
+        commitPendingSignIfNeeded();
+        commitPendingAnnotatePenIfNeeded();
+        if (hasPendingChanges || ctrl.hasDirtyChanges) {
+            const saved = await ctrl.applyChanges();
+            if (!saved) {
+                return;
+            }
+        }
+        closeEditor();
+    }, [closeEditor, commitPendingAnnotatePenIfNeeded, commitPendingSignIfNeeded, ctrl, hasPendingChanges]);
+
     const handlePageStep = useCallback((delta: number) => {
         commitPendingSignIfNeeded();
         commitPendingAnnotatePenIfNeeded();
@@ -911,6 +935,18 @@ export function StudioEditWorkspace({ onClose }: StudioEditWorkspaceProps = {}) 
 
             {typeof document !== 'undefined' && createPortal(
                 <div className="studio-edit-bottom-save-wrap">
+                    {ctrl.tool !== 'protect' && (
+                        <button
+                            type="button"
+                            data-testid="studio-edit-save-close-btn"
+                            className="studio-edit-btn-secondary studio-edit-fixed-close-btn"
+                            onClick={() => { void handleSaveAndClose(); }}
+                            disabled={ctrl.isApplying}
+                            title="Save changes and return to the canvas"
+                        >
+                            Save &amp; close
+                        </button>
+                    )}
                     <button
                         type="button"
                         data-testid="studio-edit-save-btn"

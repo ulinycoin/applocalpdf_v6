@@ -708,8 +708,8 @@ export function useStudioEditController(ui: any) {
         });
     }, [selectedElementId, elements]);
 
-    const applyChanges = async () => {
-        if (!preview) return;
+    const applyChanges = async (): Promise<boolean> => {
+        if (!preview) return false;
         const currentPage = preview.page;
         const currentDirty = elementsRef.current.length > 0
             || historyStateRef.current.index > 0
@@ -742,9 +742,10 @@ export function useStudioEditController(ui: any) {
             }
         }
         targets.sort((a, b) => a.page.pageIndex - b.page.pageIndex || a.docId.localeCompare(b.docId));
-        if (targets.length === 0) return;
+        if (targets.length === 0) return false;
         let overflowCount = 0;
         let failureCount = 0;
+        let savedAll = false;
         setIsApplying(true);
         setInlineUiState('saving');
         setMessage(null);
@@ -835,6 +836,7 @@ export function useStudioEditController(ui: any) {
             // The current page lives in React state, not in the draft map; a failed save keeps it
             // editable for another attempt.
             draftsRef.current.delete(currentPage.id);
+            savedAll = failureCount === 0;
             setInlineUiState(failureCount > 0 ? 'error' : 'saved');
             setTextEditor(null);
             setSelectedElementId(null);
@@ -890,6 +892,7 @@ export function useStudioEditController(ui: any) {
         } finally {
             setIsApplying(false);
         }
+        return savedAll;
     };
 
     const protectAndReturnToStudio = useCallback(async (options: Record<string, unknown>) => {

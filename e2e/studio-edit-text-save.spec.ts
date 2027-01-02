@@ -68,6 +68,27 @@ test.describe('Studio edit text save P0', () => {
     }
   });
 
+  test('Save & close saves the edit and returns to the canvas', async ({ page }) => {
+    const pdfPath = await createTextPdf('saveclose', [['CLOSE FLOW SAMPLE', 700]]);
+    try {
+      await uploadPdf(page, pdfPath);
+      const beforeFileId = await selectFirstPage(page);
+      await openEditTool(page, 'Text');
+      await waitForTextLayer(page);
+
+      await clickTextLine(page, 0);
+      await fillInlineEditor(page, 'CLOSE FLOW UPDATED');
+      await page.getByTestId('studio-edit-save-close-btn').click();
+
+      const updatedFileId = await waitForSavedFileId(page, beforeFileId);
+      await expect(page.locator('.studio-edit-shell')).toHaveCount(0);
+      const text = squash(await readSavedPageText(page, updatedFileId));
+      expect(text).toContain('CLOSEFLOWUPDATED');
+    } finally {
+      safeDelete(pdfPath);
+    }
+  });
+
   test('saves a Cyrillic edit and extracts it back from the result', async ({ page }) => {
     const pdfPath = await createTextPdf('cyrillic', [['CYRILLIC SOURCE LINE', 700]]);
     try {

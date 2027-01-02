@@ -23,6 +23,8 @@ export const merge_pdf: FeaturePageData = {
       },
     ],
     canvasTool: FEATURE_PAGE_CANVAS_TOOLS['merge-pdf'],
+    // Two files picked together become one document without a separate Merge click.
+    appTool: 'merge-pdf',
     eyebrow: 'Merge PDF',
     capabilities: [
       'Merge PDFs by dragging pages into one output',
