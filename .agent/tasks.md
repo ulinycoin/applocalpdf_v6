@@ -2,6 +2,25 @@
 
 Last updated: 2027-01-02
 
+## Сессия 2027-01-02 (62) — W24: пуш Studio-правок и исправление /changelog
+
+Задача от Chief: запушить готовые коммиты `b42b7e7` и `25d1113`; в записи changelog от
+2027-01-02 добавить пункт про сохранение имени, уже оканчивающегося на `.pdf`; исправить
+неверную сноску «Entries before 2027…» (на странице остаются записи с 22.11.2026).
+
+Что сделано:
+- Запушены `b42b7e7` (feat(studio): shorten the path…) и `25d1113` (docs(agent): journal…),
+  `b82cbb2..25d1113` в `origin/main`; untracked `localpdf-desktop-state-2026-10-08.txt` не тронут.
+- `website/src/data/changelog.ts`: в запись 2027-01-02 добавлен пункт о `invoice.pdf.pdf` →
+  `invoice.pdf` (четвёртый пункт, после Save & close).
+- `website/src/pages/changelog.astro`: «Entries before November 2026…», неиспользуемая
+  `const year` удалена.
+- Проверки: `npm run build:web` — 93 страницы; в `website/dist/changelog.html` и
+  `changelog.xml` есть `invoice.pdf.pdf` и исправленная сноска; `npm run audit:seo` — passed
+  (45 URL, 94 страницы, 8 VideoObject); `npm run seo:lastmod` — `/changelog` уже 2027-01-02.
+- Коммит `d4fa77a` — `fix(site): complete the changelog entry and correct the older-changes note`,
+  запушен в `origin/main` (`25d1113..d4fa77a`).
+
 ## Сессия 2027-01-02 (61) — W23: короче путь от файла до готового PDF (все инструменты)
 
 Задача от Chief (W23): сократить путь пользователя до результата во всех инструментах Studio;
