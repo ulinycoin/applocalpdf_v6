@@ -22,6 +22,7 @@ export const changelog: ChangelogEntry[] = [
       'Download in the Studio header exports the active workspace immediately; rename, share to phone and the redaction certificate are under the adjacent export options button.',
       'Opening Studio from the Merge PDF page with two PDFs selected merges them into one document without an extra Merge click; three or more files still wait for you to pick.',
       'While editing, Save & close applies pending changes and returns to the canvas in one step instead of Save followed by Back to canvas.',
+      'Saving a PDF whose name already ends in .pdf keeps the name as is instead of turning invoice.pdf into invoice.pdf.pdf.',
     ],
     links: [
       { label: 'Merge PDF', href: '/features/merge-pdf' },
