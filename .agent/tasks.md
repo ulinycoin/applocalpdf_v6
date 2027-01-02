@@ -1,6 +1,64 @@
 # Active Tasks
 
-Last updated: 2026-12-29
+Last updated: 2027-01-02
+
+## Сессия 2027-01-02 (61) — W23: короче путь от файла до готового PDF (все инструменты)
+
+Задача от Chief (W23): сократить путь пользователя до результата во всех инструментах Studio;
+внешний тест OpenMarketProject поставил 9.6/10 и 24/24, но зафиксировал 8 действий на Merge,
+цель — 3–4 действия. Ограничения: не менять free-лимит 3 скачивания в сутки, цену Pro,
+paywall и локальную обработку; не отправлять в прод; отчёт во внешний сервис не слать.
+
+Что сделано:
+- `src/app/react/studio-top-nav.tsx`: кнопка Download в шапке сразу экспортирует активный
+  workspace с его именем (один клик, квота/телефония — через прежний `handleConfirmDownload`);
+  рядом новая кнопка «Export options» (aria-label) открывает прежнюю модалку с переименованием,
+  Share to phone и сертификатом redaction. Если у документа есть результат redaction verify,
+  Download по-прежнему открывает модалку — предупреждение и сертификат не пропускаются.
+  Исправлено двойное расширение (`invoice.pdf` больше не сохраняется как `invoice.pdf.pdf`).
+- `src/v6/components/Studio/StudioShell.tsx` + `website/src/data/features/merge-pdf.ts`:
+  лендинг Merge получил `appTool: 'merge-pdf'` (`?upload=1&tool=merge-pdf`). Studio дожидается
+  конца всего батча импорта (`isImportingRef`) и при ровно двух непустых документах переносит
+  страницы второго в первый (имя и порядок первого файла); при 3+ файлах авто-merge нет.
+  Синхронный вызов merge в конце `handleIncomingFiles`, потому что последний `await` импорта
+  успевал прогнать эффект с ещё поднятым флагом импорта.
+- `src/v6/components/Studio/StudioEditWorkspace.tsx` + `use-studio-edit-controller.ts` +
+  `src/styles.css`: кнопка «Save & close» (`data-testid="studio-edit-save-close-btn"`) для всех
+  edit-инструментов кроме Protect (Protect сам возвращается в канвас): применяет изменения
+  и закрывает редактор; при ошибке сохранения не закрывает. `applyChanges` возвращает boolean.
+- Тесты: новый `e2e/merge-one-click.spec.ts` (2 файла → 1 документ 5 страниц и 1 клик по Download,
+  файл называется `merge-first.pdf`; 3 файла не мержатся); `e2e/download-exit.spec.ts` обновлён
+  под прямое скачивание (проверка модалки — через Export options); в
+  `e2e/studio-edit-text-save.spec.ts` новый тест Save & close.
+- Сайт: запись changelog от 2027-01-02 «Fewer clicks from file to finished PDF»; lastmod для
+  `/features/merge-pdf` и `/changelog` — 2027-01-02.
+
+Измерено (Playwright, системный Chrome, локальная прод-сборка dist на 4173):
+- Merge из лендинга: было 6 действий (CTA, Upload, выбор 2 файлов, Merge, Export, Download
+  в модалке), стало 4 (CTA, Upload, выбор 2 файлов, Download). 2 файла → 1 документ с именем
+  первого и 5 страниц; 3 файла остаются тремя документами (2+2+2).
+- Остальные инструменты: прямое скачивание убирает 1 действие везде, где экспорт идёт через
+  шапку; у edit-инструментов Save & close убирает ещё 1 (вместо Save + Back to canvas).
+  Convert-инструменты (Compress, OCR, JPG, Extract images, Auto-TOC) уже качают результат своей
+  кнопкой; их путь 5–6 действий и не менялся — запуск после настроек осознанный; Privacy Check
+  по-прежнему ведёт через Back to canvas (очищенная копия на канвасе), прямой кнопки скачивания
+  в панели нет; PDF Info и Agent файл не выносят.
+
+Проверки:
+- `npm test` — 662/662, exit 0; `npm run build` — exit 0;
+  `npm run audit:workerization:strict` — exit 0.
+- eslint по изменённым файлам — 0 ошибок (36 старых warning).
+- e2e (системный Chrome): `e2e/merge-one-click.spec.ts`, `e2e/download-exit.spec.ts`,
+  `e2e/studio-edit-text-save.spec.ts` — 10 passed; ранее в отдельном прогоне
+  `studio-edit-text-save.spec.ts` + `e2e/studio-edit.spec.ts` + `e2e/studio-edit-batch-save.spec.ts`
+  — 6 passed.
+- `npm run build:all` — exit 0 (приложение и сайт).
+- `npm run build:web` — 93 страницы; `npm run audit:seo` — passed (45 URL, 94 страницы,
+  8 VideoObject на 7 страницах), stale lastmod нет.
+
+Коммит `b42b7e7` — `feat(studio): shorten the path from upload to a completed PDF`
+(код, e2e, changelog, merge appTool). Журнал и lastmod — следующим коммитом.
+Не запушено и не задеплоено — пуш за фаундером.
 
 ## Сессия 2026-12-29 (60) — официальное Chrome-расширение: правка FAQ и страница /chrome-extension
 
